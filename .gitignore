@@ -1,0 +1,32 @@
+# Local study data and rolling snapshots
+data/learner.json
+data/backups/
+data/backups/learner-20*.json
+
+# Exported harness bundles and local artifacts
+harness-export/
+
+# Backups, temporary files, and logs
+*.bak
+*.tmp
+*.log
+*.swp
+*~
+
+# Raw PDFs and extracted text dumps
+*.pdf
+
+# Environment and credentials
+.env
+.env.*
+*.local
+
+# Dependencies
+node_modules/
+
+# OS and editor files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store

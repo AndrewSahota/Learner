@@ -1,0 +1,2886 @@
+<!doctype html>
+<!-- lang="en" is load-bearing twice over: it selects KaTeX's error messages and,
+    more importantly, it is what lets the browser find a hyphenation dictionary
+    for the prose. Without it `hyphens: auto` is a no-op on Windows. -->
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="dark light" />
+<title>Learner</title>
+
+<!-- KaTeX for math, Mermaid for dependency graphs. CDN, no build step.
+     KaTeX loads with `defer`; the app's scripts typeset its .mth markers on
+     demand (no global auto-render), re-typesetting the body on load. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+
+<!-- The enamel/transit lettering and the reading face. Loaded from a CDN
+     rather than self-hosted, and that is a deliberate override of the usual
+     "self-host your fonts" rule: this app has to keep working when index.html
+     is opened straight off disk as file://, and Chrome blocks an @font-face
+     whose src is a relative path from a file:// document. A CDN is the same
+     route KaTeX and Mermaid already take here, and it is the only one that
+     satisfies both constraints at once.
+
+     Barlow Condensed carries display and labels (upright, flat-sided, squarish,
+     California road-signage geometry — the transit lettering, not Impact).
+     Literata carries the lesson and note prose, because a screen-tuned serif
+     at a real measure is the biggest lever on how reading for hours feels.
+     Small UI text stays on the platform stack. -->
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+
+<style>
+  /* ═══════════════════════════════════════════════════════════════════════════
+     LEARNER — design system
+     ───────────────────────────────────────────────────────────────────────────
+     Three layers, always in this order:
+
+       1. TOKENS      one palette, one spacing scale, one type scale, one motion
+                      vocabulary. Every colour in the app resolves through a
+                      variable, so the light theme is a token swap and nothing
+                      else. Two themes ship: `dark` (the default, unchanged in
+                      spirit from the original midnight observatory) and `light`.
+       2. PRIMITIVES  surfaces, buttons, pills, fields, prose. Reused everywhere.
+       3. SCREENS     per-screen composition on top of the primitives.
+
+     House rules this file follows, so it stays a system and not a pile:
+       · Animations use transform / opacity / filter / stroke only. No animated
+         layout properties, so nothing reflows or jitters mid-transition.
+       · Every duration and curve comes from a token. Motion is one vocabulary.
+       · A gradient "rim" (the 1px lit edge on top of a surface) is always the
+         same recipe, so every card in the app catches light identically.
+       · Anything that could leave content invisible has a fallback: scroll
+         reveals are force-shown after a timeout, and prefers-reduced-motion
+         never hides anything at all.
+     ═══════════════════════════════════════════════════════════════════════════ */
+
+  /* The progress ring is drawn with a conic-gradient keyed off a registered
+     custom property, which is what lets it TWEEN from 0 to its value instead of
+     snapping. Browsers without @property land on the final value — the same
+     degradation as an un-animated transition, never a wrong number. */
+  @property --pctv {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 0;
+  }
+
+  /* ═══ 1 · TOKENS ══════════════════════════════════════════════════════════ */
+  :root {
+    /* Enamel ground and its planes. One plane of colour; the rest is keylines. */
+    --bg:          #0b1230;
+    --bg-soft:     #0a1029;
+    --panel:       #101a3d;
+    --panel-2:     #14204a;
+    --panel-3:     #1b2a58;
+    --panel-sunk:  #070c20;
+
+    /* Text */
+    --text:        #ffffff;
+    --text-hi:     #ffffff;
+    --muted:       #a9b6d4;
+    --muted-2:     #7b89ab;
+
+    /* The porcelain keyline — this file's entire depth system. */
+    --keyline:     rgba(255, 255, 255, .14);
+    --keyline-hi:  rgba(255, 255, 255, .30);
+    --keyline-lo:  rgba(255, 255, 255, .07);
+    --keyline-ambient: rgba(255, 255, 255, .04);
+    --keyline-glow:    rgba(255, 255, 255, .20);
+
+    /* THE WORLD: a midnight-blue enamel transit mural. Four rules, and the old
+       glow system broke all of them:
+
+         1. STRUCTURE IS LINE, NOT FILL OR SHADOW. Every elevation token is
+            `none`. Depth is a 1px porcelain keyline. The shadow tokens were kept
+            as NAMES rather than deleted precisely so every rule that used to
+            cast a shadow now casts a keyline instead — automatically, with no
+            per-rule edit and no half-migrated corner.
+         2. NOTHING GLOWS. No box-shadow halo, no coloured bloom, no gradient
+            rim. An ink is flat ink.
+         3. FOUR INKS, FOUR JOBS, AND THEY NEVER SWAP.
+              --go       scarlet  the app's action colour: primary button, the
+                                 current nav item, focus. Never a subject.
+              --ink-phy  cobalt   the three SUBJECT lines, and only that. This
+              --ink-chem amber   split is the structural fix — `--accent` used
+              --ink-math green   to mean BOTH "physics" AND "general
+                                 highlight", which is exactly why three
+                                 subjects read as three unrelated glows rather
+                                 than as three lines.
+            A line ink is for marks >=3px and for shapes; the `-t` tint beside
+            it is for TEXT on the enamel, because the raw line inks measure
+            3.1:1 to 3.3:1 and body text owes 4.5:1.
+         4. STATUS IS TINTED FROM ITS OWN INK, never from grey, and always ships
+            with a word — the pills read ok/bad/warn in text, so colour is never
+            the only channel carrying a state. */
+    --go:          #e21d2d;
+    --go-t:        #ff7d7d;
+    --ink-phy:     #1e5bff;
+    --ink-chem:    #ffc20e;
+    --ink-math:    #22b14c;
+    --ink-phy-t:   #7aa8ff;
+    --ink-chem-t:  #ffc20e;
+    --ink-math-t:  #57dd93;
+
+    --ok:          #4ade9b;
+    --bad:         #ff8a95;
+    --warn:        #ffb84d;
+
+    /* Legacy aliases, so every existing rule resolves and the three-subject
+       convention survives the re-skin. js/store.js now names --ink-* directly;
+       these remain for anything not yet migrated. */
+    --accent:      var(--go);
+    --accent-2:    var(--ink-chem);
+    --accent-3:    var(--ink-math);
+    --border:      var(--keyline);
+
+    /* Washes are ink at low alpha over enamel, not tinted glass. */
+    --glass:       rgba(255, 255, 255, .04);
+    --glass-2:     rgba(255, 255, 255, .08);
+    --rim:         var(--keyline);
+    --rim-hi:      var(--keyline-hi);
+    /* The old gradient "rim" becomes a flat lit keyline: a 1px edge catches
+       light on one recipe, everywhere, and never blooms. */
+    --rim-lit:     var(--keyline-hi);
+    --rim-lit-warm:var(--keyline-hi);
+    --rim-lit-bad: var(--keyline-hi);
+
+    /* Status washes */
+    --ok-bg:       rgba(74, 222, 155, .12);
+    --bad-bg:      rgba(255, 122, 138, .12);
+    --warn-bg:     rgba(251, 191, 92, .10);
+    --info-bg:     rgba(108, 184, 255, .10);
+
+    /* Glow tokens survive only so old rules resolve. They resolve to flat ink. */
+    --glow-a:      rgba(226, 29, 45, .30);
+    --glow-2:      rgba(255, 194, 14, .26);
+    --glow-3:      rgba(34, 177, 76, .24);
+    --glow-ok:     rgba(74, 222, 155, .30);
+
+    /* Elevation: none, everywhere. A flat panel on a flat ground, separated by
+       a keyline, is the whole depth model. */
+    --sh-1: none;  --sh-2: none;  --sh-3: none;  --sh-4: none;
+    --sh-inset: none; --sh-lift: none;
+
+    --link:        var(--ink-phy-t);
+
+    /* The drawn landmass behind the enamel. A transit mural has a geography
+       under its lines; this is a hairline coastline, not a light source. */
+    --land:        rgba(122, 168, 255, .085);
+
+    /* Type. Barlow Condensed is the lettering: upright, flat-sided, squarish,
+       built on California road-signage geometry — the closest honest relative
+       of the transit alphabets, and deliberately not Impact or Arial Black.
+       Literata is the reading face, because this app gets read for hours and a
+       screen-tuned serif at a real measure is the biggest single lever on how a
+       lesson feels. Small UI text stays on the platform stack, which is what an
+       Operate surface wants; the two loaded families carry display and prose. */
+    --font-display: "Barlow Condensed", "Oswald", "Arial Narrow", sans-serif;
+    --font-read:    "Literata", "Iowan Old Style", Georgia, serif;
+    --font-ui:      -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text",
+                    "Segoe UI", Roboto, Oxygen, Ubuntu, sans-serif;
+
+    /* Radii — transit geometry is tight. The old scale ran to 30px, which is a
+       soft modern app, not a sign. */
+    --r-xs: 3px;  --r-sm: 4px;  --r-md: 6px;
+    --r-lg: 8px;  --r-xl: 10px; --r-2xl: 12px;
+
+    /* Type scale — fluid at the top so a wide window gets real display sizes
+       and a narrow one still fits. */
+    --t-hero:  clamp(2.4rem, 1.5rem + 3.6vw, 4.4rem);
+    --t-h1:    clamp(1.6rem, 1.3rem + 1.3vw, 2.3rem);
+    --t-h2:    clamp(1.28rem, 1.12rem + .7vw, 1.6rem);
+    --t-h3:    1rem;
+    --t-body:  1rem;
+    --t-sm:    .875rem;
+    --t-xs:    .78rem;
+    --t-mono:  ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+    /* Display is all-caps condensed, so it needs air above and tighter below. */
+    --track-display: .012em;
+    --track-label:   .13em;
+
+    /* Spacing */
+    --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px;
+    --sp-5: 22px; --sp-6: 30px; --sp-7: 44px; --sp-8: 64px;
+
+    /* Motion — one easing vocabulary, spring & cubic tiers. */
+    --e-out:           cubic-bezier(.16, 1, .3, 1);
+    --e-spring:        cubic-bezier(.34, 1.42, .64, 1);
+    --e-spring-snap:   cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    --e-spring-fluid:  cubic-bezier(0.16, 1, 0.3, 1);
+    --e-spring-bouncy: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --e-io:            cubic-bezier(.62, .04, .32, .99);
+    --d-1: 120ms;
+    --d-2: 210ms;
+    --d-3: 360ms;
+    --d-4: 620ms;
+    --stagger: 48ms;
+    --rise: 8px;
+  }
+
+  /* THE WHITEPRINT. Not a light mode bolted onto a dark one — it is the OTHER
+     half of the same photographic process, so it is allowed to be the same
+     KIND of artefact: ink on paper, no shadows, ink-derived tints. Every ink
+     here is re-measured against a pale ground, because a scarlet that cleared
+     3.3:1 on navy does not clear on paper. It is still a token swap and nothing
+     else, so this block stays the single light-theme authority. */
+  :root[data-theme="light"] {
+    --bg:          #eef1f7;
+    --bg-soft:     #e7ebf3;
+    --panel:       #ffffff;
+    --panel-2:     #f7f9fc;
+    --panel-3:     #eaeff6;
+    --panel-sunk:  #e2e7f0;
+
+    --text:        #141b2e;
+    --text-hi:     #05070d;
+    --muted:       #4e5a72;
+    --muted-2:     #6d7890;
+
+    --keyline:     rgba(11, 18, 48, .18);
+    --keyline-hi:  rgba(11, 18, 48, .38);
+    --keyline-lo:  rgba(11, 18, 48, .09);
+    --keyline-ambient: rgba(11, 18, 48, .05);
+    --keyline-glow:    rgba(11, 18, 48, .22);
+
+    --go:          #c4162a;
+    --go-t:        #a8121f;
+    --ink-phy:     #1b47cc;
+    --ink-chem:    #9a6c00;
+    --ink-math:    #10713a;
+    --ink-phy-t:   #1b47cc;
+    --ink-chem-t:  #7d5700;
+    --ink-math-t:  #0d5c2e;
+
+    /* Status stops are re-measured against the pale ground, because the
+       enamel-ground ones fail here. */
+    --ok:          #0a6f43;
+    --bad:         #ab2233;
+    --warn:        #8a5a05;
+
+    --accent:      var(--go);
+    --accent-2:    var(--ink-chem);
+    --accent-3:    var(--ink-math);
+    --border:      var(--keyline);
+
+    --glass:       rgba(11, 18, 48, .02);
+    --glass-2:     rgba(11, 18, 48, .045);
+    --rim:         var(--keyline);
+    --rim-hi:      var(--keyline-hi);
+    --rim-lit:     var(--keyline-hi);
+    --rim-lit-warm:var(--keyline-hi);
+    --rim-lit-bad: var(--keyline-hi);
+
+    --ok-bg:       rgba(10, 111, 67, .10);
+    --bad-bg:      rgba(171, 34, 51, .09);
+    --warn-bg:     rgba(138, 90, 5, .10);
+    --info-bg:     rgba(27, 71, 204, .09);
+
+    --glow-a:      rgba(196, 22, 42, .16);
+    --glow-2:      rgba(154, 108, 0, .14);
+    --glow-3:      rgba(16, 113, 58, .13);
+    --glow-ok:     rgba(10, 111, 67, .16);
+
+    --sh-1: none;  --sh-2: none;  --sh-3: none;  --sh-4: none;
+    --sh-inset: none; --sh-lift: none;
+
+    --link:        #1b47cc;
+    --land:        rgba(27, 71, 204, .07);
+  }
+
+  /* ═══ BASE ════════════════════════════════════════════════════════════════ */
+  * { box-sizing: border-box; }
+  html {
+    color-scheme: dark;
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+  :root[data-theme="light"] html, html[data-theme="light"] { color-scheme: light; }
+  body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 400 16px/1.62 var(--font-ui);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    font-variant-numeric: proportional-nums;
+    overflow-x: hidden;
+  }
+  #app { position: relative; z-index: 1; }
+
+  /* Every heading, label, tab, button and numeral in the chrome is the
+     transit lettering: condensed, upright, all-caps. This is the single rule
+     that makes the world read as a system rather than as a restyled app, so it
+     sits here in BASE rather than being repeated per screen. Body prose is the
+     exception and deliberately does NOT take it — see .lesson-body / .note-body,
+     which run at the reading face and a real measure. */
+  h1, h2, h3, h4, .h2,
+  header.app-bar, .btn, .pill, .nav, .screen-head, .phases,
+  .set-title, .jump-nav, .kv .k, .stepno, .eyebrow, .ring-cap {
+    font-family: var(--font-display);
+    letter-spacing: var(--track-display);
+  }
+  /* Labels are the world's small type: letterspaced caps, never sentence case. */
+  .eyebrow, .sr-name, .ring-cap, .set-hint, .library-head h2, .jump-nav a {
+    text-transform: uppercase;
+    letter-spacing: var(--track-label);
+  }
+
+  a { color: var(--link); text-decoration: none; transition: color var(--d-1) var(--e-out); }
+  a:hover { color: var(--accent); }
+  button { font: inherit; color: inherit; }
+  b, strong { font-weight: 700; color: var(--text-hi); }
+  ::selection { background: color-mix(in srgb, var(--accent) 34%, transparent); color: #fff; }
+  :root[data-theme="light"] ::selection { color: var(--text-hi); }
+
+  a:focus-visible, button:focus-visible, summary:focus-visible, select:focus-visible,
+  input:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: var(--r-xs);
+  }
+
+  ::-webkit-scrollbar { width: 12px; height: 12px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: var(--glass-2); border-radius: 99px;
+    border: 3px solid transparent; background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover { background: var(--rim-hi); background-clip: content-box; }
+  * { scrollbar-width: thin; scrollbar-color: var(--rim-hi) transparent; }
+
+  code, pre, .mono { font-family: var(--t-mono); }
+  pre {
+    background: var(--panel-sunk); border: 1px solid var(--rim); border-radius: var(--r-md);
+    padding: 13px 15px; overflow: auto; box-shadow: var(--sh-inset);
+  }
+  code {
+    background: var(--glass-2); border: 1px solid var(--rim); border-radius: 6px;
+    padding: .1em .4em; font-size: .88em; color: var(--accent);
+  }
+  pre code { background: none; border: 0; padding: 0; font-size: .92em; color: inherit; }
+
+  h1, h2, h3, h4, h5 { text-wrap: balance; }
+  h2 { margin: 0 0 var(--sp-3); font-size: var(--t-h2); font-weight: 760; letter-spacing: -.022em; line-height: 1.18; }
+  h3 {
+    margin: var(--sp-5) 0 var(--sp-2);
+    font-size: var(--t-xs); color: var(--muted); text-transform: uppercase;
+    letter-spacing: .12em; font-weight: 700;
+  }
+  p { text-wrap: pretty; }
+  .h2 { font-size: var(--t-h1); font-weight: 780; letter-spacing: -.028em; line-height: 1.12; }
+  .muted { color: var(--muted); }
+  .small { font-size: var(--t-sm); }
+  .grow { flex: 1 1 auto; min-width: 0; }
+  .truncate { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .row.between { justify-content: space-between; }
+  hr {
+    border: 0; height: 1px; margin: var(--sp-5) 0;
+    background: linear-gradient(90deg, transparent, var(--rim-hi) 18%, var(--rim-hi) 82%, transparent);
+  }
+  label {
+    display: block; color: var(--muted); font-size: 11.5px; font-weight: 700;
+    letter-spacing: .05em; text-transform: uppercase; margin-bottom: 7px;
+  }
+  .field { margin-bottom: var(--sp-4); }
+  .help { color: var(--muted); font-size: var(--t-sm); margin: 8px 0 0; line-height: 1.6; }
+
+  /* ═══ ATMOSPHERE ══════════════════════════════════════════════════════════
+     The geography under the lines. A transit mural has a drawn landmass behind
+     its routes, and this layer is that: two static hairline coastline fields,
+     one faint coordinate grid, one almost-invisible enamel sheen, and a tiled
+     tooth for the surface.
+
+     Note what is NOT here any more: three drifting radial colour blobs. They
+     were the glow system talking. The replacement is static on purpose — it
+     costs nothing per frame, and a mural whose map moves under its own labels
+     is not a map.
+
+     The performance rule still holds and is still easy to break by accident:
+     NOTHING here may force a per-frame full-viewport read-modify-write. No
+     `filter: blur()` (the sheen is soft because its gradient falls off to
+     transparent instead), no `mix-blend-mode` on a full-viewport layer (see
+     the grain note below), and transform-only keyframes if anything animates
+     at all. */
+  .ambient { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+  .ambient .blob { position: absolute; inset: 0; }
+
+  /* Two coastline fields. Hairline strokes in the cobalt text-tint at very low
+     alpha, so they read as drawn geography rather than as decoration. Static:
+     no animation, no transform, no cost. */
+  .ambient .b1 {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 800' preserveAspectRatio='xMidYMid slice'%3E%3Cg fill='none' stroke='%237aa8ff' stroke-opacity='.30' stroke-width='1.1' stroke-linecap='round'%3E%3Cpath d='M-40 214C180 152 262 302 432 250S700 118 902 200 1122 148 1262 262'/%3E%3Cpath d='M-40 472C222 522 302 402 472 462S762 602 982 522 1182 602 1262 542'/%3E%3Cpath d='M118 -20C182 162 88 302 202 442S158 642 252 830'/%3E%3Cpath d='M762 -20C698 142 822 262 738 402S832 622 758 830'/%3E%3C/g%3E%3C/svg%3E");
+    opacity: .5;
+  }
+  /* The river layer, offset and slower, so the two never register as a repeat. */
+  .ambient .b2 {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 800' preserveAspectRatio='xMidYMid slice'%3E%3Cg fill='none' stroke='%2357dd93' stroke-opacity='.22' stroke-width='.9' stroke-linecap='round'%3E%3Cpath d='M-30 640C210 596 316 690 492 646S760 566 960 626 1176 578 1262 616'/%3E%3Cpath d='M-30 330C190 288 300 372 470 336S742 268 940 322 1168 286 1262 322'/%3E%3Cpath d='M432 -20C498 130 412 246 502 336S430 552 512 830'/%3E%3C/g%3E%3C/svg%3E");
+    opacity: .45;
+  }
+  /* Fired enamel is glossy, so there is one broad specular sheen. Porcelain
+     white at 3.5%, falling off to nothing — soft because the gradient ends,
+     never because of a blur filter. */
+  .ambient .b3 {
+    background-image: radial-gradient(120% 78% at 26% -10%, rgba(255, 255, 255, .035), transparent 62%);
+  }
+  /* Celestial transit constellation points: pure transform and opacity on GPU, zero blurs. */
+  .ambient .nodes {
+    position: absolute; inset: 0; pointer-events: none;
+    background-image:
+      radial-gradient(circle 2.5px at 14% 18%, var(--ink-phy-t) 0%, transparent 100%),
+      radial-gradient(circle 2px at 84% 24%, var(--ink-chem) 0%, transparent 100%),
+      radial-gradient(circle 2.5px at 72% 76%, var(--ink-math) 0%, transparent 100%),
+      radial-gradient(circle 2px at 24% 84%, var(--go-t) 0%, transparent 100%),
+      radial-gradient(circle 1.8px at 48% 38%, var(--ink-phy) 0%, transparent 100%),
+      radial-gradient(circle 1.8px at 58% 62%, var(--ink-chem) 0%, transparent 100%);
+    opacity: .45;
+    animation: nodesBreathe 20s ease-in-out infinite alternate;
+  }
+  @keyframes nodesBreathe {
+    0% { transform: scale(1) translateY(0); opacity: .35; }
+    100% { transform: scale(1.03) translateY(-6px); opacity: .6; }
+  }
+
+  /* ═══ SCROLL REVEALS ══════════════════════════════════════════════════════
+     Placed HERE, before the component rules, on purpose. `.fx-in` sets
+     `transform: none`, and every hover state below also sets a transform; at
+     equal specificity the later rule wins, so the reveal block has to come
+     first or it would flatten every card's hover lift.
+
+     js/fx.js measures each target and shows anything at or above the fold
+     SYNCHRONOUSLY — no class, no delay, so the first paint is never blank. Only
+     content genuinely below the fold gets .fx-reveal and waits on an
+     IntersectionObserver, with a 1.6s backstop, and prefers-reduced-motion
+     never hides anything at all. */
+  .fx-reveal { opacity: 0; transform: translateY(16px); }
+  .fx-in {
+    opacity: 1; transform: none;
+    transition: opacity 460ms var(--e-out), transform 560ms var(--e-out);
+  }
+
+
+  /* The coordinate grid. In the world's grammar these are chart gridlines —
+       a reference you measure a position against — so they are hairlines in the
+       ink tint and they tighten to a 44px module, not a loose 58px web grid. */
+  .ambient .mesh {
+    position: absolute; inset: -2px;
+    background-image:
+      linear-gradient(var(--land) 1px, transparent 1px),
+      linear-gradient(90deg, var(--land) 1px, transparent 1px);
+    background-size: 44px 44px;
+    -webkit-mask-image: radial-gradient(125% 88% at 50% 0%, #000 0%, transparent 72%);
+            mask-image: radial-gradient(125% 88% at 50% 0%, #000 0%, transparent 72%);
+    opacity: .85;
+  }
+  /* Grain, and the one place in this file where the obvious implementation is
+     the wrong one. `mix-blend-mode: overlay` looks marginally better, and costs
+     a full-viewport read-blend-write EVERY FRAME — which also flattens the
+     whole .ambient group, so the three cheap transform-only blob animations
+     stop being compositor-only and start dragging a 2 Mpx surface behind them.
+     That is the difference between 60fps and a compositor-bound scroll on
+     integrated graphics.
+
+     Plain alpha over a near-uniform ground is visually equivalent here: the
+     texture is ~2.5% alpha, and overlay's real contribution is contrast, which
+     the alpha already reproduces. The feTurbulence tile itself is free — with
+     stitchTiles='stitch' it rasterises once at decode and is then an ordinary
+     160x160 image. Kept for the enamel tooth, which is what stops a very large
+     flat ground from looking like a flat fill in a screenshot. */
+  .ambient .grain {
+    position: absolute; inset: 0; opacity: .22;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
+    background-size: 160px 160px;
+  }
+  :root[data-theme="light"] .ambient .grain { opacity: .18; }
+
+  /* ═══ LAYOUT ══════════════════════════════════════════════════════════════ */
+  .container { max-width: 1120px; margin: 0 auto; padding: 0 24px 130px; }
+
+  /* Screen entry is owned by the REVEAL LAYER below, not by a blanket
+     `#app > *` animation. That is a deliberate change: an `animation ... both`
+     on the element itself wins over every normal declaration, so a blanket
+     screen rule would silently defeat the reveal layer's transform and its
+     hover states. Having exactly one thing own entry motion is also the reason
+     nothing can be left invisible — if js/fx.js never runs, no class is ever
+     added and every screen simply appears. */
+  header.app-bar { animation: barIn 420ms var(--e-out) both; }
+  @keyframes screenIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes barIn {
+    from { opacity: 0; transform: translateY(-10px) scale(.985); }
+    to { opacity: 1; transform: none; }
+  }
+
+  /* ═══ SURFACES ════════════════════════════════════════════════════════════
+
+     A transit mural has no drop shadows and no lit rims. A panel is a flat
+     plane of enamel separated from the ground by a 1px porcelain keyline, and
+     that keyline is the whole depth model — which is why the previous
+     `--sh-2, --sh-inset` here resolved to `none` the moment the tokens changed
+     and this rule needed no edit at all.
+
+     The lit top edge is gone rather than re-pointed. It was a light source
+     standing in for structure, and in this world structure IS the keyline. */
+  .panel {
+    position: relative;
+    background: var(--panel);
+    border: 1px solid var(--keyline); border-radius: var(--r-lg);
+    padding: 24px 26px;
+    transition: border-color var(--d-2) var(--e-out), background var(--d-2) var(--e-out);
+  }
+  .panel + .panel { margin-top: var(--sp-4); }
+  /* Hover does not lift a panel. It re-inks its keyline, which is what the
+     world's own surfaces do when they are the target of attention. */
+  .panel:hover { border-color: var(--keyline-hi); }
+  .panel:focus-within { border-color: color-mix(in srgb, var(--go) 55%, var(--keyline)); }
+
+  /* ═══ BUTTONS ═════════════════════════════════════════════════════════════
+
+     Labels are transit lettering: condensed, upright, ALL CAPS, letterspaced.
+     A control is a porcelain keyline around an ink field, and pressing it
+     re-inks the field — it does not lift, because nothing in a mural floats. */
+  .btn {
+    position: relative; isolation: isolate; overflow: hidden;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    background: var(--panel-2);
+    color: var(--text); border: 1px solid var(--keyline);
+    padding: 9px 17px; border-radius: var(--r-sm);
+    font-family: var(--font-display);
+    font-size: 14px; font-weight: 600; letter-spacing: .04em;
+    text-transform: uppercase;
+    cursor: pointer; white-space: nowrap;
+    transition: background var(--d-1) var(--e-out), border-color var(--d-1) var(--e-out),
+                color var(--d-1) var(--e-out), transform 160ms var(--e-spring-snap);
+  }
+  .btn:hover { border-color: var(--keyline-hi); color: var(--text-hi); background: var(--panel-3); transform: translateY(-1px); }
+  .btn:active { transform: translateY(1.5px) scale(.985); transition-duration: 60ms; }
+  .btn:focus-visible { outline: 2px solid var(--go); outline-offset: 2px; }
+  .btn.small { padding: 5px 11px; font-size: 12.5px; gap: 6px; min-height: 28px; }
+  .btn.ghost { background: transparent; }
+  .btn.ghost:hover { background: var(--glass); border-color: var(--keyline-hi); transform: translateY(-1px); }
+  .btn:disabled { opacity: .42; cursor: not-allowed; transform: none !important; }
+
+  /* THE PRIMARY CONTROL. Solid scarlet ink, porcelain label, no shadow and no
+     gradient ramp. Measured: #fff on #e21d2d is 4.9:1, so the 14px uppercase
+     label clears 4.5:1 on the most-used control in the product.
+
+     Hover does not brighten the ink — on a printed enamel panel a stronger
+     signal is a stronger keyline, so the hover state is the keyline going hot
+     and the field going one step flatter. */
+  .btn.primary {
+    background: var(--go); color: #ffffff;
+    border-color: var(--go);
+  }
+  .btn.primary:hover { background: var(--go-t); border-color: var(--go-t); color: #fff; transform: translateY(-1.5px); }
+  .btn.primary:active { transform: translateY(1.5px) scale(.98); }
+  .btn.danger {
+    background: transparent; color: var(--bad);
+    border-color: color-mix(in srgb, var(--bad) 55%, transparent);
+  }
+  .btn.danger:hover { background: var(--bad-bg); border-color: var(--bad); color: var(--bad); }
+  .btn + .btn { flex-shrink: 0; }
+
+  /* Ripples (js/fx.js appends one span per press). */
+  .fx-ripple {
+    position: absolute; border-radius: 50%; pointer-events: none; z-index: 0;
+    background: radial-gradient(circle, rgba(255, 255, 255, .40), rgba(255, 255, 255, 0) 68%);
+    transform: scale(0); animation: rippleOut 640ms var(--e-out) forwards;
+  }
+  @keyframes rippleOut {
+    from { transform: scale(0); opacity: .85; }
+    to { transform: scale(1); opacity: 0; }
+  }
+  /* :not(.fx-ripple) is load-bearing, not tidiness. This rule exists to lift the
+     button's real content above the ripple. At equal specificity and later
+     source order it also matched the ripple span itself, knocking
+     `position: absolute` back to `relative` — and since .btn is inline-flex,
+     the ripple became an in-flow flex item 1.15x the button's longest side.
+     transform: scale(0) does not remove a box from layout, so the button's own
+     border-box ballooned for the full 700ms ripple. Same trap below on .quiz-opt. */
+  .btn > *:not(.fx-ripple) { position: relative; z-index: 1; }
+
+  /* ═══ PILLS & BADGES ══════════════════════════════════════════════════════
+
+     A pill here is a station label: a small letterspaced cap in an ink wash
+     behind a keyline of its own ink. The 999px capsule of the old system read
+     as a soft consumer chip; the world's geometry is a 3px radius. */
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 9px; border-radius: var(--r-xs);
+    font-family: var(--font-display);
+    font-size: 12px; font-weight: 600; letter-spacing: .09em;
+    text-transform: uppercase;
+    background: var(--panel-2); border: 1px solid var(--keyline);
+    color: var(--muted); line-height: 1.6; white-space: nowrap;
+    transition: border-color var(--d-1) var(--e-out), color var(--d-1) var(--e-out);
+  }
+  .pill.ok   { color: var(--ok);   border-color: color-mix(in srgb, var(--ok) 45%, transparent);   background: var(--ok-bg); }
+  .pill.bad  { color: var(--bad);  border-color: color-mix(in srgb, var(--bad) 45%, transparent);  background: var(--bad-bg); }
+  .pill.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); background: var(--warn-bg); }
+  .pill.info { color: var(--ink-phy-t); border-color: color-mix(in srgb, var(--ink-phy) 45%, transparent); background: var(--info-bg); }
+
+  /* A subject badge IS a line chip: a rounded-end bar of the subject's ink with
+     the name set beside it, exactly the line-finish swatch from the world. */
+  .grasp-badge {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 3px 10px 3px 4px; border-radius: var(--r-xs);
+    font-size: 12.5px; font-weight: 600; letter-spacing: .07em;
+    text-transform: uppercase; font-variant-numeric: tabular-nums;
+    transition: filter var(--d-1) var(--e-out);
+  }
+  .grasp-badge:hover { filter: brightness(1.14); }
+
+  /* ═══ FIELDS ══════════════════════════════════════════════════════════════ */
+  input[type="text"], input[type="password"], input[type="url"], input[type="search"],
+  textarea, select {
+    background: var(--panel-sunk); color: var(--text);
+    border: 1px solid var(--keyline); border-radius: var(--r-sm);
+    padding: 10px 13px; width: 100%; font: inherit;
+    /* No inset shadow. The old field was carved into the panel with an inner
+       dark edge, which is the one depth cue this world does not have — a field
+       is a keyline and a sunk ground, and that is enough. The inset also made
+       the caret sit in a groove, which reads as disabled. */
+    transition: border-color var(--d-1) var(--e-out), background var(--d-1) var(--e-out);
+  }
+  input:hover, textarea:hover, select:hover { border-color: var(--keyline-hi); }
+  /* Focus is a 3px ring of the action ink, which is the world's "you are here"
+     signal and the same one the stepper's interchange and the topic card's
+     stripe use. It replaces a blurred glow ring. */
+  input:focus, textarea:focus, select:focus {
+    outline: none;
+    border-color: var(--go);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--go) 26%, transparent);
+  }
+  input::placeholder, textarea::placeholder { color: var(--muted-2); }
+  textarea { min-height: 100px; resize: vertical; line-height: 1.6; }
+  select { cursor: pointer; }
+  input[type="checkbox"] { accent-color: var(--accent); width: 18px; height: 18px; cursor: pointer; }
+  .switch { display: flex; align-items: center; gap: 10px; color: var(--text); font-size: 13px; cursor: pointer; margin: 0; text-transform: none; letter-spacing: 0; font-weight: 500; }
+  .switch input { flex-shrink: 0; }
+
+  /* ═══ APP BAR ═════════════════════════════════════════════════════════════
+
+     Not a floating glass capsule. In the world's grammar this is a station
+     header: a flat enamel bar inside a 1px porcelain keyline, sitting flush
+     under the top edge of the map. The old version was a 999px capsule with a
+     gradient top rim and a pointer-following spotlight, which is three
+     decorations that a printed sign does not have.
+
+     It is opaque for the same reason it always was: a sticky translucent bar
+     makes the browser re-sample the region beneath it on every scroll frame. */
+  header.app-bar {
+    position: sticky; top: 0; z-index: 40;
+    display: flex; align-items: center; justify-content: space-between; gap: 18px;
+    margin: 0 0 8px; padding: 9px 16px;
+    background: var(--bg-soft);
+    border-bottom: 1px solid var(--keyline);
+  }
+  /* The three-subject line finish, run along the bar's bottom edge. Three
+     discrete segments rather than a gradient, because a transit diagram's
+     lines are separate routes and they never blend into each other. */
+  header.app-bar::before {
+    content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px;
+    pointer-events: none;
+    background: linear-gradient(90deg,
+      var(--ink-phy) 0 33.33%,
+      var(--ink-chem) 33.33% 66.66%,
+      var(--ink-math) 66.66% 100%);
+    opacity: .5;
+  }
+  header.app-bar > * { position: relative; z-index: 1; }
+
+  header.app-bar .brand { display: flex; align-items: center; gap: 11px; cursor: pointer; flex-shrink: 0; }
+  .brand-meta { display: flex; align-items: baseline; gap: 6px; }
+  .brand-badge {
+    font-family: var(--t-mono); font-size: 10px; font-weight: 700;
+    color: var(--go); background: var(--panel-sunk);
+    border: 1px solid color-mix(in srgb, var(--go) 35%, transparent);
+    padding: 1px 5px; border-radius: var(--r-xs);
+    letter-spacing: .06em; text-transform: uppercase;
+  }
+  header.app-bar h1 {
+    margin: 0; font-size: 21px; font-weight: 700;
+    letter-spacing: .015em; text-transform: uppercase;
+    color: var(--text-hi);
+    transition: color var(--d-1) var(--e-out);
+  }
+  header.app-bar .brand:hover h1 { color: var(--ink-phy-t); }
+
+  /* THE MARK IS THE LINE FINISH. Three stacked bars, one per subject, in the
+     subject inks — the same object as the swatch at the bar's bottom edge and
+     the line-finish graphic in the quality bar. The rotating conic sweep that
+     used to live here was the glow system's signature move and it is gone;
+     nothing in a mural spins to say "this is the brand". */
+  header.app-bar .brand-dot {
+    position: relative; width: 26px; height: 26px; flex-shrink: 0;
+    display: flex; flex-direction: column; justify-content: center; gap: 3px;
+    padding: 0 4px;
+  }
+  header.app-bar .brand-dot > i,
+  header.app-bar .brand-dot::before,
+  header.app-bar .brand-dot::after {
+    content: ''; display: block; height: 3px; border-radius: 2px;
+    transition: transform var(--d-2) var(--e-spring);
+  }
+  header.app-bar .brand-dot::before { background: var(--ink-phy); }
+  header.app-bar .brand-dot > i { background: var(--ink-chem); }
+  header.app-bar .brand-dot::after { background: var(--ink-math); }
+  header.app-bar .brand:hover .brand-dot::before { transform: translateX(5px); }
+  header.app-bar .brand:hover .brand-dot > i { transform: translateX(2.5px); transition-delay: 35ms; }
+  header.app-bar .brand:hover .brand-dot::after { transform: translateX(5px); transition-delay: 70ms; }
+
+  /* ── nav ── */
+  header.app-bar .nav { position: relative; display: flex; gap: 4px; align-items: stretch; }
+  /* The active tab is marked the way the world marks a station: a 3px bar of
+     the action ink on its leading edge, plus porcelain type. Not a sliding
+     pill — a pill is a soft consumer-app affordance and it also fought the
+     indicator for the same pixels. js/fx.js still drives #navInd's position,
+     so it is retained as the underline rather than removed: the indicator now
+     IS the line. */
+  .nav-ind {
+    position: absolute; left: 0; bottom: -1px; height: 3px; width: 0; opacity: 0;
+    pointer-events: none; border-radius: 2px 2px 0 0;
+    background: var(--go);
+    transition: transform var(--d-3) var(--e-spring-fluid), width var(--d-3) var(--e-spring-fluid), opacity var(--d-2) var(--e-out);
+  }
+  header.app-bar .nav a {
+    position: relative; z-index: 1;
+    padding: 9px 14px; border-radius: var(--r-xs) var(--r-xs) 0 0;
+    color: var(--muted); font-size: 14.5px; font-weight: 600; letter-spacing: .07em;
+    text-transform: uppercase; cursor: pointer;
+    transition: color var(--d-1) var(--e-out);
+    white-space: nowrap;
+  }
+  header.app-bar .nav a:hover { color: var(--text); }
+  header.app-bar .nav a.current { color: var(--text-hi); }
+  header.app-bar .nav a:focus-visible { outline-offset: -3px; }
+
+  /* ── tools ── */
+  .app-tools { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+  /* Square keyline controls, not glass circles. */
+  .icon-btn {
+    position: relative; overflow: hidden;
+    width: 34px; height: 34px; display: grid; place-items: center;
+    border-radius: var(--r-xs); cursor: pointer;
+    background: transparent; border: 1px solid var(--keyline); color: var(--muted);
+    font-size: 15px; line-height: 1;
+    transition: color var(--d-1) var(--e-out), border-color var(--d-1) var(--e-out),
+                background var(--d-1) var(--e-out);
+  }
+  .icon-btn:hover { color: var(--text-hi); border-color: var(--keyline-hi); background: var(--glass); }
+  .icon-btn:active { background: var(--panel-3); }
+  .icon-btn:focus-visible { outline: 2px solid var(--go); outline-offset: 2px; }
+  .pal-btn { width: auto; padding: 0 9px 0 10px; gap: 6px; grid-auto-flow: column; }
+  .pal-glyph { position: relative; display: block; width: 13px; height: 13px; }
+  .pal-glyph::before {
+    content: ''; position: absolute; left: 0; top: 0; width: 9px; height: 9px;
+    border: 1.6px solid currentColor; border-radius: 50%;
+  }
+  .pal-glyph::after {
+    content: ''; position: absolute; right: 0; bottom: 2px; width: 6px; height: 1.7px;
+    background: currentColor; border-radius: 2px; transform: rotate(45deg); transform-origin: right center;
+  }
+  .pal-key {
+    font-family: var(--t-mono); font-size: 10.5px; font-weight: 700;
+    color: var(--muted-2); border: 1px solid var(--rim); border-radius: 5px;
+    padding: 1px 5px; line-height: 1.4;
+  }
+
+  /* Scroll progress hairline, injected once by js/fx.js outside #app so it
+     survives the route changes that rebuild the app bar. Three discrete ink
+     segments rather than a gradient, and no glow — a progress rule is a mark,
+     not a light. */
+  .fx-scroll {
+    position: fixed; top: 0; left: 0; right: 0; height: 2px; z-index: 70;
+    pointer-events: none; transform: scaleX(0); transform-origin: 0 50%;
+    background: var(--go);
+    will-change: transform;
+  }
+
+  /* ═══ SCREEN CHROME ═══════════════════════════════════════════════════════
+     One header shape for every screen: the back pill, the title, this screen's
+     actions, then the breadcrumb trail. Everything is built from the same
+     tokens as the app bar, so navigation is one design language. */
+  .screen-head {
+    position: relative; margin: 20px 0 22px; padding: 14px 20px 13px;
+    background: var(--panel);
+    border: 1px solid var(--keyline); border-radius: var(--r-md);
+    animation: screenIn var(--d-2) var(--e-out) both 40ms;
+    transition: border-color var(--d-2) var(--e-out);
+  }
+  /* The screen's identity is a 4px bar of the action ink down its leading
+     edge — flat ink, full height, square end. It replaces a vertical
+     three-stop gradient that faded to nothing at 60%. */
+  .screen-head::before {
+    content: ''; position: absolute; top: -1px; bottom: -1px; left: -1px; width: 4px;
+    background: var(--go);
+  }
+  .screen-head .line { display: flex; align-items: center; gap: 13px; flex-wrap: wrap; }
+  .screen-head .page-title {
+    font-size: var(--t-h1); font-weight: 700; letter-spacing: var(--track-display);
+    line-height: 1.06; text-transform: uppercase;
+    max-width: 28ch; text-wrap: balance;
+    color: var(--text-hi);
+  }
+  .screen-head .spacer { flex: 1 1 auto; }
+  .screen-head .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .screen-head .back-btn { margin-bottom: 0; flex-shrink: 0; }
+  .screen-head nav.crumbs { margin: 11px 0 0; }
+
+  a.back-btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    margin-bottom: 10px;
+    padding: 6px 13px 6px 10px; border-radius: var(--r-xs);
+    background: transparent; border: 1px solid var(--keyline); color: var(--muted);
+    font-family: var(--font-display);
+    font-size: 13px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase;
+    cursor: pointer; white-space: nowrap;
+    transition: color var(--d-1) var(--e-out), border-color var(--d-1) var(--e-out),
+                background var(--d-1) var(--e-out);
+  }
+  /* Inside the screen header it sits on the same line as the title, so the
+     standalone margin is cancelled. (The PYQ screen, which predates
+     screenChrome, renders its back link bare on the page and does want it.) */
+  .screen-head .back-btn { margin-bottom: 0; }
+  a.back-btn:hover {
+    color: var(--text-hi); border-color: var(--keyline-hi); background: var(--glass);
+  }
+  a.back-btn:active { background: var(--panel-3); }
+
+  nav.crumbs {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 2px;
+    padding: 3px 6px; width: fit-content; max-width: 100%;
+    background: transparent; border: 1px solid var(--keyline-lo);
+    border-radius: var(--r-xs);
+    font-family: var(--font-display);
+    font-size: 13px; color: var(--muted);
+  }
+  nav.crumbs a {
+    padding: 3px 8px; border-radius: var(--r-xs); color: var(--muted);
+    text-transform: uppercase; letter-spacing: .05em;
+    transition: color var(--d-1) var(--e-out), background var(--d-1) var(--e-out);
+  }
+  nav.crumbs a:hover { color: var(--text-hi); background: var(--glass); }
+  nav.crumbs .sep { margin: 0 1px; opacity: .4; font-size: 11px; }
+
+  /* ═══ STEPPER ═════════════════════════════════════════════════════════════
+
+     THE SIGNATURE MOVE. The four phases of probe -> plan -> teach -> note are
+     four stations on one line, which is literally what a transit diagram
+     depicts, so this is the one screen where the world is not a skin over the
+     old layout — it is the correct drawing.
+
+     The rail is the route. The travelled part of it is filled with the action
+     ink and drawn by scaleX, never by animating `width`, which would relayout
+     on every frame. A station is a porcelain dot; the current one is an
+     interchange, drawn as a ring with a dark centre exactly as the world's
+     quality bar draws one. */
+  .phases {
+    position: relative; display: flex; gap: 0;
+    margin: 6px 0 26px; padding: 16px 0 0;
+    animation: screenIn var(--d-2) var(--e-out) both 80ms;
+  }
+  /* The untravelled route. */
+  .phases::after {
+    content: ''; position: absolute; left: 12.5%; right: 12.5%; top: 22px; height: 3px;
+    background: var(--keyline-hi); pointer-events: none;
+  }
+  /* The travelled route. --railN is set by phaseStrip() in js/teach.js. */
+  .phases::before {
+    content: ''; position: absolute; left: 12.5%; right: 12.5%; top: 22px; z-index: 0; height: 3px;
+    transform-origin: 0 50%; transform: scaleX(var(--railN, 0));
+    background: var(--go);
+    transition: transform var(--d-4) var(--e-spring-fluid);
+    pointer-events: none;
+  }
+  .phases .step {
+    position: relative; z-index: 2; flex: 1;
+    display: flex; flex-direction: column; align-items: center; gap: 0;
+    padding: 0 6px; background: transparent; color: var(--muted);
+    font-family: var(--font-display);
+    font-size: 13.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+    text-align: center; white-space: nowrap;
+    transition: color var(--d-1) var(--e-out);
+  }
+  /* The station dot. Sits on the rail; the label hangs below it. */
+  .phases .step .num {
+    order: -1;
+    display: grid; place-items: center;
+    width: 15px; height: 15px; margin: 0 0 9px; padding: 0;
+    border-radius: 50%;
+    background: var(--bg); border: 3px solid var(--keyline-hi); color: transparent;
+    font-size: 0; overflow: hidden;
+    transition: border-color var(--d-2) var(--e-out), background var(--d-2) var(--e-out), transform var(--d-2) var(--e-spring);
+  }
+  .phases .step.done { color: var(--ok); }
+  .phases .step.done .num {
+    background: var(--ok); border-color: var(--ok);
+    position: relative;
+  }
+  .phases .step.done .num::after {
+    content: ''; display: block; width: 5px; height: 5px; border-radius: 50%;
+    background: #ffffff;
+  }
+  /* The interchange: a ring with a dark centre, on the route. */
+  .phases .step.active { color: var(--text-hi); }
+  .phases .step.active .num {
+    background: var(--bg); border-color: var(--go);
+    box-shadow: 0 0 0 3px var(--bg), 0 0 0 4px var(--go);
+    animation: stationBeacon 2.4s var(--e-spring-fluid) infinite;
+  }
+  @keyframes stationBeacon {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.18); }
+  }
+  .phases .step.canclick { cursor: pointer; }
+  .phases .step.canclick:hover { color: var(--text-hi); }
+  .phases .step.canclick:hover .num { border-color: var(--text); transform: scale(1.22); }
+  .phases .step.off { opacity: .38; pointer-events: none; }
+
+  /* ═══ HERO ════════════════════════════════════════════════════════════════
+
+     A flat enamel plate inside a keyline. Three stacked radial gradients, a
+     diagonal base ramp and a pulsing 560px glow orb used to sit behind this
+     heading; all of it is gone, and the heading is now porcelain at the display
+     size rather than a gradient-clipped fill.
+
+     The right-hand column is the ROUTE: the overall figure in the display
+     lettering, then one line per subject filled to its own proportion. A ring
+     could only ever carry the total, so the three per-subject bars used to be a
+     second visual language stacked under a first one. */
+  .home-hero {
+    position: relative; overflow: hidden;
+    display: flex; gap: 40px; align-items: center;
+    margin: 8px 0 4px; padding: 34px 36px;
+    border: 1px solid var(--keyline); border-radius: var(--r-md);
+    background: var(--panel);
+  }
+  /* A 4px rule of the action ink along the top edge: the screen's identity bar,
+     echoing .screen-head's leading edge so the two read as one language. */
+  .home-hero::before {
+    content: ''; position: absolute; left: -1px; right: -1px; top: -1px; height: 4px;
+    background: var(--go);
+  }
+  .home-hero > * { position: relative; z-index: 1; }
+  .home-hero h2 {
+    font-size: var(--t-hero); margin: 0;
+    letter-spacing: var(--track-display); font-weight: 700; line-height: .96;
+    text-transform: uppercase; color: var(--text-hi);
+  }
+  /* Where the eyebrow used to be. The date is real content and it still reads,
+     but it is a quiet caption under the heading, not a kicker above it. */
+  .hero-kicker {
+    display: inline-flex; align-items: center; gap: 8px; margin-bottom: 12px;
+    font-family: var(--t-mono); font-size: 11px; font-weight: 700;
+    color: var(--muted); letter-spacing: .12em; text-transform: uppercase;
+  }
+  .kicker-pip {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--go); box-shadow: 0 0 8px var(--go);
+    animation: stationBeacon 2s var(--e-spring-fluid) infinite;
+  }
+  .home-hero .hero-date {
+    margin: 12px 0 0; color: var(--muted);
+    font-family: var(--font-display);
+    font-size: 14px; font-weight: 600; letter-spacing: var(--track-label);
+    text-transform: uppercase;
+  }
+  .home-hero .lede { color: var(--muted); font-size: 16px; max-width: 58ch; margin: 14px 0 24px; line-height: 1.6; }
+  .home-cta {
+    display: inline-flex; align-items: center; gap: 9px;
+    font-size: 15px; font-weight: 600;
+    padding: 12px 22px; letter-spacing: .05em;
+  }
+  .home-cta::after { content: '→'; opacity: .7; transition: transform var(--d-1) var(--e-out); }
+  .home-cta:hover::after { transform: translateX(3px); opacity: 1; }
+
+  .hero-side { min-width: 268px; display: flex; flex-direction: column; align-items: stretch; }
+  .line-fig { display: flex; align-items: baseline; gap: 10px; margin-bottom: 20px; }
+  .lf-num {
+    font-family: var(--font-display);
+    font-size: 60px; font-weight: 700; line-height: .84; letter-spacing: -.01em;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-hi);
+  }
+  .lf-cap {
+    color: var(--muted); font-family: var(--font-display);
+    font-size: 13px; font-weight: 600; letter-spacing: var(--track-label);
+    text-transform: uppercase;
+  }
+  /* The three routes. Track is a keyline; fill is the subject ink itself. */
+  .route-lines { display: flex; flex-direction: column; gap: 13px; }
+  .rl-head { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+  .rl-ink { width: 18px; height: 4px; border-radius: 2px; flex-shrink: 0; }
+  .rl-name {
+    font-family: var(--font-display); font-size: 13px; font-weight: 600;
+    letter-spacing: .1em; text-transform: uppercase; color: var(--muted);
+  }
+  .rl-val {
+    margin-left: auto; font-family: var(--font-display); font-size: 13.5px;
+    font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums;
+  }
+  .rl-track { height: 4px; border-radius: 2px; background: var(--keyline-hi); overflow: hidden; }
+  .rl-track > i { display: block; height: 100%; border-radius: 2px; }
+  .route-line { display: block; }
+
+  .subject-bar {
+    width: 232px; height: 8px; border-radius: 99px; overflow: hidden;
+    background: rgba(0, 0, 0, .35); border: 1px solid var(--rim);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, .3);
+  }
+  :root[data-theme="light"] .subject-bar { background: rgba(20, 32, 60, .08); }
+  /* No glow on a fill. A route is filled with flat ink; a travelling sheen is a
+     liquid-effect animation, which belongs to neither the enamel world nor a
+     value you read a percentage off. Both declarations that made these read as
+     "alive" are gone — the width still tweens, which is the part that carries
+     meaning. */
+  .subject-bar > i, .mini-bar > i {
+    display: block; height: 100%; border-radius: 99px;
+    transition: width var(--d-4) var(--e-out);
+    position: relative; overflow: hidden;
+  }
+  .subject-bar > i::after, .mini-bar > i::after { display: none; }
+  @keyframes barSheen { from { transform: translateX(-110%); } to { transform: translateX(290%); } }
+  .subject-row { width: 232px; margin-top: 11px; }
+  .subject-row .sr-head { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 5px; }
+  .subject-row .sr-name { color: var(--muted); font-size: 12px; font-weight: 600; }
+  .subject-row .sr-val { color: var(--text); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+
+  /* ═══ STAT CARDS ══════════════════════════════════════════════════════════ */
+  .stat-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(172px, 1fr));
+    gap: 0; margin-top: 16px;
+    border: 1px solid var(--keyline); border-radius: var(--r-md);
+    background: var(--panel);
+  }
+  /* A stat is a figure on a departure board: no card of its own, because a grid
+     of same-size bordered boxes is the generic stat-tile template. The cell
+     divisions are hairlines. */
+  .stat {
+    position: relative;
+    background: transparent; border: 0;
+    border-left: 1px solid var(--keyline-lo);
+    padding: 16px 20px;
+    transition: background var(--d-2) var(--e-out);
+  }
+  .stat:first-child { border-left: 0; }
+  .stat:hover { background: var(--glass); }
+  .stat .k {
+    font-family: var(--font-display);
+    color: var(--muted); font-size: 12px; text-transform: uppercase;
+    letter-spacing: var(--track-label); font-weight: 600;
+  }
+  .stat .v {
+    font-family: var(--font-display);
+    font-size: 34px; font-weight: 700; margin-top: 6px; line-height: 1;
+    letter-spacing: var(--track-display); font-variant-numeric: tabular-nums;
+    color: var(--text-hi);
+  }
+  .stat .s { color: var(--muted); font-size: 12px; margin-top: 4px; }
+
+  /* ═══ TOPIC CARDS ══════════════════════════════════════════════════════════ */
+  .library-head {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+    margin: 38px 2px 14px;
+  }
+  .library-head h2 {
+    margin: 0; font-size: var(--t-h2); font-weight: 700; text-transform: uppercase;
+    letter-spacing: var(--track-display);
+  }
+  /* A topic is a ROW on the board, not a floating card. The route stripe on
+     its leading edge is the subject ink: this is the one place a coloured
+     border-left is load-bearing, because it answers "which subject is this?"
+     before you read a word — the same job the line-finish chip does on the
+     quality bar's content card. */
+  .topic-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(460px, 1fr));
+    gap: 16px;
+    margin-top: 14px;
+  }
+  @media (max-width: 960px) {
+    .topic-grid { grid-template-columns: 1fr; }
+  }
+
+  .topic-card {
+    position: relative;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+    margin-bottom: 0; padding: 18px 22px 16px;
+    background: var(--panel);
+    border: 1px solid var(--keyline); border-left: 4px solid var(--go);
+    border-radius: var(--r-md);
+    cursor: pointer;
+    transform-style: preserve-3d;
+    perspective: 800px;
+    transition: border-color var(--d-2) var(--e-out), background var(--d-2) var(--e-out),
+                transform 240ms var(--e-spring-fluid), box-shadow var(--d-2) var(--e-out);
+  }
+  /* Tactile perspective tilt and specular edge tracking without heavy shadows */
+  .topic-card:hover {
+    border-color: var(--keyline-hi); border-left-color: var(--go); background: var(--panel-2);
+    transform: perspective(800px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) translateY(-2.5px);
+    box-shadow: var(--sh-2);
+  }
+  .topic-card::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+    background: radial-gradient(circle 280px at var(--sheen-x, 50%) var(--sheen-y, 50%), rgba(255, 255, 255, .04), transparent 75%);
+    opacity: 0; transition: opacity var(--d-2) var(--e-out);
+  }
+  .topic-card:hover::after { opacity: 1; }
+  :root[data-theme="light"] .topic-card::after {
+    background: radial-gradient(circle 280px at var(--sheen-x, 50%) var(--sheen-y, 50%), rgba(11, 18, 48, .035), transparent 75%);
+  }
+  .topic-card > * { position: relative; z-index: 1; }
+  .topic-card-top {
+    display: flex; align-items: center; gap: 8px; width: 100%;
+  }
+  .topic-subject-tag {
+    font-family: var(--font-display); font-size: 11px; font-weight: 700;
+    letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
+  }
+  .topic-card .tt {
+    font-family: var(--font-display);
+    font-size: 18px; font-weight: 600; letter-spacing: var(--track-display); color: var(--text-hi);
+  }
+  .topic-strand {
+    display: inline-flex; align-items: center; gap: 4px; margin-top: 8px;
+    padding: 3px 7px; border-radius: var(--r-xs);
+    background: var(--panel-sunk); border: 1px solid var(--keyline-ambient);
+  }
+  .topic-pip {
+    display: block; width: 6px; height: 6px; border-radius: 50%;
+    border: 1px solid var(--keyline-hi); background: transparent;
+    transition: transform var(--d-1) var(--e-spring), background var(--d-1) var(--e-out);
+  }
+  .topic-pip.confirmed { background: var(--ok); border-color: var(--ok); }
+  .topic-pip.unconditional { border-radius: 1px; transform: rotate(45deg); width: 5px; height: 5px; border-color: var(--muted); }
+  .topic-pip:hover { transform: scale(1.6); }
+  .topic-card .sub { color: var(--muted); font-size: 13px; margin-top: 4px; max-width: 58ch; }
+  .chip-line { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .topic-card-bottom {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin-top: 6px; padding-top: 12px;
+    border-top: 1px solid var(--keyline-lo);
+  }
+  .topic-meta { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+  .mini-bar {
+    width: 110px; height: 4px; border-radius: 2px; overflow: hidden;
+    background: var(--keyline-hi); border: 0;
+  }
+  :root[data-theme="light"] .mini-bar { background: var(--keyline-hi); }
+  /* Flat --ok. The stop-to-pale ramp plus a currentColor glow was the progress
+     bar's whole personality, and in this world a filled route is one ink. */
+  .mini-bar > i { background: var(--ok); }
+  .topic-card .del {
+    opacity: 0; transform: translateX(6px);
+    transition: opacity var(--d-1) var(--e-out), transform var(--d-1) var(--e-out);
+  }
+  .topic-card:hover .del, .topic-card:focus-within .del { opacity: 1; transform: none; }
+  .topic-card .del:hover { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 55%, transparent); }
+
+  /* ═══ LISTS ═══════════════════════════════════════════════════════════════ */
+  /* A hairline-ruled register, not a stack of separate cards. Rows share one
+     ground and are divided by rules, which is how a departures board is
+     actually drawn and what stops a 60-row syllabus from becoming 60 boxes. */
+  ul.list {
+    list-style: none; padding: 0; margin: 0;
+    display: flex; flex-direction: column;
+    border: 1px solid var(--keyline); border-radius: var(--r-sm);
+    background: var(--panel); overflow: hidden;
+  }
+  ul.list li {
+    padding: 12px 16px; border: 0; border-top: 1px solid var(--keyline-lo);
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    background: transparent;
+    transition: background var(--d-1) var(--e-out);
+    animation: itemIn var(--d-2) var(--e-out) both;
+  }
+  ul.list li:first-child { border-top: 0; }
+  ul.list li.clickable { cursor: pointer; }
+  ul.list li.clickable:hover { background: var(--panel-2); }
+  li .btn.ghost:last-child { flex-shrink: 0; }
+
+  /* Staggered entrance for the repeated elements that carry a list's rhythm.
+     Purely CSS: the delay is the child's index, and the last bucket is capped
+     so a 60-row syllabus list does not take ten seconds to appear. */
+  ul.list > *:nth-child(1) { animation-delay: 40ms; }
+  ul.list > *:nth-child(2) { animation-delay: calc(40ms + var(--stagger)); }
+  ul.list > *:nth-child(3) { animation-delay: calc(40ms + var(--stagger) * 2); }
+  ul.list > *:nth-child(4) { animation-delay: calc(40ms + var(--stagger) * 3); }
+  ul.list > *:nth-child(n+5) { animation-delay: calc(40ms + var(--stagger) * 4); }
+  /* No blur here: a 2px blur on a 13px-tall list row is invisible, and up to 60
+     of these fire at once on the Syllabus board. */
+  @keyframes itemIn {
+    from { opacity: 0; transform: translateY(7px) scale(.995); }
+    to { opacity: 1; transform: none; }
+  }
+
+  /* ═══ QUIZ ════════════════════════════════════════════════════════════════
+
+     Options are ruled rows on the same ground as everything else, each with a
+     station marker on its leading edge. Correct and wrong are announced by a
+     marker fill plus a WORD in the feedback line, never by the row's colour
+     alone — the existing answer gate and feedback already carry the words, so
+     this only had to stop relying on the glow.
+
+     The `wrongShake` keyframes are deliberately KEPT even though nothing shakes
+     any more: the rules still exist in the stylesheet and removing the
+     animation reference would leave a dead keyframe. A wrong answer is a wrong
+     answer in this world too; it just does not get a cartoon. */
+  .quiz-q { font-size: 17px; font-weight: 620; line-height: 1.55; margin-bottom: 16px; max-width: 68ch; }
+  .quiz-q p { margin: 0; }
+  .quiz-q p + p { margin-top: 8px; }
+  .quiz-opts {
+    display: flex; flex-direction: column; gap: 0;
+    border: 1px solid var(--keyline); border-radius: var(--r-sm);
+    background: var(--panel); overflow: hidden;
+  }
+  .quiz-opt {
+    position: relative; overflow: hidden; isolation: isolate;
+    display: flex; align-items: flex-start; gap: 14px;
+    text-align: left; width: 100%;
+    background: transparent;
+    color: var(--text);
+    border: 0; border-top: 1px solid var(--keyline-lo);
+    border-radius: 0;
+    padding: 13px 16px; cursor: pointer;
+    line-height: 1.55; font-size: 15px;
+    transition: background var(--d-1) var(--e-out), color var(--d-1) var(--e-out),
+                transform 180ms var(--e-spring-fluid);
+    animation: itemIn var(--d-2) var(--e-out) both;
+  }
+  .quiz-opt:first-child { border-top: 0; }
+  .quiz-opt > *:not(.fx-ripple) { position: relative; z-index: 1; }
+  .quiz-opt:nth-child(1) { animation-delay: 40ms; }
+  .quiz-opt:nth-child(2) { animation-delay: calc(40ms + var(--stagger)); }
+  .quiz-opt:nth-child(3) { animation-delay: calc(40ms + var(--stagger) * 2); }
+  .quiz-opt:nth-child(4) { animation-delay: calc(40ms + var(--stagger) * 3); }
+  .quiz-opt:hover { background: var(--panel-2); transform: translateX(3px); }
+  .quiz-opt:active { background: var(--panel-3); transform: translateX(1px); transition-duration: 60ms; }
+  /* The station marker: a porcelain-on-enamel letter in a keyline box. */
+  .quiz-opt .marker {
+    flex-shrink: 0;
+    display: inline-grid; place-items: center; min-width: 24px; height: 24px;
+    margin-top: 0; border-radius: var(--r-xs);
+    background: transparent; border: 1px solid var(--keyline-hi); color: var(--muted);
+    font-family: var(--font-display); font-size: 13px; font-weight: 700;
+    letter-spacing: .04em; text-transform: uppercase;
+    transition: background var(--d-1) var(--e-out), color var(--d-1) var(--e-out),
+                border-color var(--d-1) var(--e-out);
+  }
+  .quiz-opt:hover .marker { color: var(--text); border-color: var(--muted); }
+  .quiz-opt.selected { background: var(--panel-3); }
+  .quiz-opt.selected .marker {
+    background: var(--go); color: #fff; border-color: var(--go);
+  }
+  .quiz-opt.correct {
+    background: var(--ok-bg); color: var(--text-hi);
+    animation: verdictPop 380ms var(--e-spring);
+  }
+  .quiz-opt.correct::after { animation: verdictRing 420ms var(--e-out) both; }
+  .quiz-opt.correct .marker { background: var(--ok); color: #04120b; border-color: var(--ok); }
+  .quiz-opt.correct .marker::after { content: ''; }
+  .quiz-opt.wrong { background: var(--bad-bg); animation: wrongShake 380ms var(--e-out); }
+  .quiz-opt.wrong .marker { background: var(--bad); color: #1a0508; border-color: var(--bad); }
+  .quiz-opt:disabled { opacity: .82; cursor: default; }
+  /* Option labels come out of renderInlineMd, so they carry real <p> tags and
+     can carry display math inside a button. Both need containing: default <p>
+     margins make a two-line option look like two options, and a full-size
+     display panel inside a 15px button is unusable. */
+  .quiz-opt p { margin: 0 0 5px; }
+  .quiz-opt p:last-child { margin-bottom: 0; }
+  .quiz-opt .mth[data-disp="1"] { margin: 7px 0; padding: 8px 10px; }
+  .quiz-opt .mth[data-disp="1"] .katex { font-size: .98em; }
+  .quiz-opt .katex-display { margin: 0; }
+  /* The correct-answer confirmation ring: scale + opacity only, because
+     animating box-shadow would re-rasterise the row every frame — and this runs
+     on every quiz answer, the most-interacted element in the app. */
+  .quiz-opt.correct::after {
+    content: ''; position: absolute; inset: -1px;
+    border: 2px solid var(--ok); pointer-events: none; z-index: 2;
+    opacity: 0; transform: scale(.97);
+  }
+  @keyframes verdictPop {
+    0% { transform: scale(.97); }
+    55% { transform: scale(1.012); }
+    100% { transform: scale(1); }
+  }
+  @keyframes verdictRing {
+    0% { opacity: .9; transform: scale(.97); }
+    55% { opacity: 0; transform: scale(1.09); }
+    100% { opacity: 0; transform: scale(1.09); }
+  }
+  @keyframes wrongShake {
+    0%, 100% { transform: translateX(0); }
+    22% { transform: translateX(-6px); }
+    46% { transform: translateX(5px); }
+    70% { transform: translateX(-3px); }
+    88% { transform: translateX(2px); }
+  }
+  .quiz-feedback {
+    margin-top: 15px; padding: 16px 20px; border-radius: var(--r-sm);
+    border: 1px solid var(--keyline); background: var(--panel-sunk);
+    animation: quizFeedbackIn 320ms var(--e-spring-snap) both;
+  }
+  @keyframes quizFeedbackIn {
+    from { opacity: 0; transform: translateY(-8px) scale(0.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .quiz-feedback.ok {
+    border-color: color-mix(in srgb, var(--ok) 45%, transparent);
+    background: var(--ok-bg);
+    box-shadow: inset 0 0 12px color-mix(in srgb, var(--ok) 12%, transparent);
+  }
+  .quiz-feedback.bad {
+    border-color: color-mix(in srgb, var(--bad) 45%, transparent);
+    background: var(--bad-bg);
+    box-shadow: inset 0 0 12px color-mix(in srgb, var(--bad) 12%, transparent);
+  }
+  .quiz-feedback .verdict { font-weight: 750; font-size: 15.5px; margin-bottom: 6px; letter-spacing: -.01em; }
+  .quiz-feedback.ok .verdict { color: var(--ok); }
+  .quiz-feedback.bad .verdict { color: var(--bad); }
+  .quiz-actions { margin-top: 15px; display: flex; gap: 9px; flex-wrap: wrap; }
+  .fx-hint {
+    margin-top: 10px; font-size: 11px; color: var(--muted-2);
+    letter-spacing: .02em; user-select: none;
+  }
+  .fx-hint b {
+    font-family: var(--t-mono); font-size: 10.5px; font-weight: 700; color: var(--muted);
+    background: var(--glass-2); border: 1px solid var(--rim);
+    border-radius: 5px; padding: 0 4px; margin: 0 1px;
+  }
+  @keyframes reveal { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+
+  /* ═══ FORK OPTIONS ════════════════════════════════════════════════════════ */
+  /* The goal fork is a real decision, so these get the same ruled-row treatment
+     as a quiz option: one ground, hairline dividers, a keyline that inks on
+     hover. Each row's leading edge carries a short bar of the action ink on
+     hover, which is the only place in the app that reads as "this one". */
+  .fork-opts {
+    display: flex; flex-direction: column; gap: 0;
+    border: 1px solid var(--keyline); border-radius: var(--r-sm);
+    background: var(--panel); overflow: hidden;
+  }
+  .fork-opt {
+    position: relative; overflow: hidden;
+    text-align: left; padding: 15px 18px 15px 22px;
+    background: transparent;
+    border: 0; border-top: 1px solid var(--keyline-lo);
+    cursor: pointer;
+    transition: background var(--d-1) var(--e-out);
+    animation: itemIn var(--d-2) var(--e-out) both;
+  }
+  .fork-opt:first-child { border-top: 0; }
+  .fork-opt:nth-child(1) { animation-delay: 40ms; }
+  .fork-opt:nth-child(2) { animation-delay: calc(40ms + var(--stagger)); }
+  .fork-opt:nth-child(3) { animation-delay: calc(40ms + var(--stagger) * 2); }
+  .fork-opt:nth-child(n+4) { animation-delay: calc(40ms + var(--stagger) * 3); }
+  .fork-opt:hover { background: var(--panel-2); }
+  .fork-opt:hover::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+    background: var(--go);
+  }
+  .fork-opt .lbl {
+    font-family: var(--font-display);
+    font-weight: 600; font-size: 18px; letter-spacing: var(--track-display);
+    color: var(--text-hi);
+  }
+  .fork-opt .desc { color: var(--muted); font-size: 14px; margin-top: 5px; line-height: 1.55; }
+
+  /* A panel nested inside a panel, stating something already decided. Dimmer
+     than its parent and rimmed in the "settled" colour, so it reads as a
+     receipt rather than as a second card competing for attention. */
+  .panel.confirm-box {
+    background: linear-gradient(178deg, color-mix(in srgb, var(--ok) 7%, transparent), transparent 60%), var(--panel-2);
+    border-color: color-mix(in srgb, var(--ok) 28%, transparent);
+    padding: 16px 18px;
+  }
+
+  /* Probe Strands & Knowledge Edge Gauges */
+  .strand-item {
+    display: flex; align-items: baseline; gap: 12px;
+    padding: 10px 0; border-bottom: 1px solid var(--keyline-lo);
+  }
+  .strand-pip {
+    width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 5px;
+    transition: transform var(--d-2) var(--e-out), background var(--d-2) var(--e-out);
+  }
+  .strand-pip.ok { background: var(--ok); box-shadow: 0 0 8px var(--glow-teal); }
+  .strand-pip.info { background: var(--info); box-shadow: 0 0 8px var(--glow-cyan); }
+  .strand-pip.muted { background: var(--keyline-hi); }
+  .strand-name {
+    font-family: var(--font-display); font-weight: 600; font-size: 15px;
+    letter-spacing: var(--track-display); color: var(--text-hi);
+  }
+  .probe-complete-panel {
+    border: 1px solid var(--rim-hi);
+    background: linear-gradient(178deg, color-mix(in srgb, var(--accent) 9%, var(--panel)), var(--panel));
+    box-shadow: var(--sh-2);
+  }
+  .grasp-meter {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px;
+  }
+  .grasp-bar-cell {
+    background: var(--glass); border: 1px solid var(--border); border-radius: var(--r-sm);
+    padding: 8px 6px; text-align: center;
+    transition: border-color var(--d-2) var(--e-out), background var(--d-2) var(--e-out), box-shadow var(--d-2) var(--e-out);
+  }
+  .grasp-bar-cell.lit {
+    border-color: var(--accent); background: var(--glass-hi);
+  }
+  .grasp-bar-cell.current {
+    border-color: var(--accent); box-shadow: 0 0 14px var(--glow-teal);
+  }
+  .grasp-bar-cell .grasp-bar-fill {
+    height: 3px; border-radius: 2px; background: var(--keyline-hi); margin-bottom: 6px;
+  }
+  .grasp-bar-cell.lit .grasp-bar-fill {
+    background: var(--accent);
+  }
+  .grasp-bar-label {
+    font-family: var(--font-display); font-size: 10.5px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: var(--track-label);
+    color: var(--muted); display: block;
+  }
+  .grasp-bar-cell.lit .grasp-bar-label { color: var(--text-hi); }
+  .grasp-bar-cell.current .grasp-bar-label { color: var(--accent); }
+
+  /* ═══ MATHEMATICS ═════════════════════════════════════════════════════════
+     This is the surface the learner actually stares at. A JEE derivation is
+     mostly display math, and the difference between it feeling like a
+     typeset textbook and feeling like a web page with LaTeX in it lives here.
+
+     How it works: renderInlineMd (js/teach.js) emits <span class="mth"
+     data-disp data-tex> markers and typesetMath (js/core.js) replaces their
+     contents with KaTeX output. So `data-disp` is the only signal we get for
+     "this is a display equation", and it arrives on the span itself.
+
+     Three rules this block must never lose:
+       · display math is a BLOCK. Without `display:block` a centred equation
+         sits mid-paragraph and the whole lesson loses its spine.
+       · overflow-x:auto. A wide derivation must scroll inside its own panel,
+         not stretch the 70ch measure and reflow the text around it.
+       · .mth-failed must stay loud. When KaTeX throws, core.js leaves the raw
+         LaTeX in the DOM with a hover title. Unstyled, a long unrenderable
+         formula has `white-space: nowrap` from KaTeX and blows the layout out
+         sideways with no indication anything is wrong. */
+  .mth[data-disp="0"] { line-height: inherit; }
+  /* A display equation is a figure, so it is built like one: it breaks out of
+     the prose column by 2rem on each side, keeps the left accent rule as its
+     "spine", and scrolls internally if the derivation is wider than the space
+     it now has. Breaking out is the whole trick — a 70ch measure is right for
+     prose and far too narrow for a multi-line derivation, and without the
+     breakout every wide equation was silently being clipped into a scrollbar
+     the reader had no reason to expect. */
+  .mth[data-disp="1"] {
+    display: block; position: relative;
+    /* Break out of the prose column on both sides. A 68ch measure is right for
+       prose and far too narrow for a multi-line derivation, and without the
+       breakout every wide equation was silently clipped into a scrollbar the
+       reader had no reason to expect. */
+    margin: var(--sp-6) -2.5rem; padding: var(--sp-5) var(--sp-5) var(--sp-5) var(--sp-5);
+    text-align: center;
+    /* A DISPLAY EQUATION IS A PLATE ON THE DRAWING. In the world's grammar
+       this is the one piece of the mural that is a figure rather than a line:
+       it sits on its own sunken ground inside a hairline frame, with a single
+       2px cobalt rule on its leading edge as its spine — the cobalt being the
+       physics ink, which is the right ink for "this is the mathematics" in a
+       product whose third subject is literally called Mathematics, so the
+       equation takes the one ink no subject line is using.
+
+       That frame is load-bearing in a way the old wash was not: it gives the
+       eye a hard edge to stop at, which is what stops a dense derivation from
+       bleeding into the prose above and below it. */
+    background: var(--panel-sunk);
+    border: 1px solid var(--keyline); border-left: 2px solid var(--ink-phy);
+    border-radius: 0 var(--r-sm) var(--r-sm) 0;
+    overflow-x: auto; overflow-y: hidden;
+    /* A long equation is allowed to scroll; a long PARAGRAPH is not. */
+    word-break: normal; overflow-wrap: break-word;
+    /* Fade the right edge so a scrollable equation announces itself, instead of
+       looking like a rendering error. */
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 26px), transparent 100%);
+            mask-image: linear-gradient(90deg, #000 calc(100% - 26px), transparent 100%);
+  }
+  /* Below the breakpoint where the breakout is cancelled, the plate keeps its
+     frame but loses the bleed, so it still reads as a figure in a narrow
+     column. */
+  @media (max-width: 1000px) {
+    .mth[data-disp="1"] { margin-left: 0; margin-right: 0; border-radius: var(--r-sm); }
+  }
+
+  /* ── Optical tuning ──
+     This is the part that decides whether a derivation reads as a textbook or
+     as a web page with LaTeX dropped into it, and it is three declarations.
+
+     KaTeX's own stylesheet sets, on `.katex`:
+         font: normal 1.21em KaTeX_Main, ...;  line-height: 1.2;
+     Both fight the paragraph it lands in. 1.21em makes every inline formula
+     ~20% larger than the prose around it, so a sentence with two symbols in it
+     looks like it has a hole punched through the middle. And line-height:1.2
+     applies to every span KaTeX emits, so a single fraction forces the line
+     box taller than the leading asked for — the classic "paragraph with one
+     equation in it has weird spacing" artefact.
+
+     So: one scale for both contexts (inline and display are already separated
+     by the container's own font-size, which is why display can afford to be
+     larger), and let the PARAGRAPH own the leading. The line box is still tall
+     enough for a fraction because .lesson-body runs at 1.78.
+
+     The stylesheet link for KaTeX precedes this <style> block, so at equal
+     specificity these simply win. */
+  .katex {
+    font-size: 1em;
+    line-height: 1;
+    /* KaTeX's glyphs are a separate font family; without this the surrounding
+       text can pick a fallback for the maths italics and the spacing drifts. */
+    text-rendering: optimizeLegibility;
+  }
+  /* Display math is set LARGER than the prose around it, because in a textbook a
+     displayed equation is a figure the reader steps back from, not a run of
+     inline text. 1.12em on a 17.5px Literata column lands at ~19.6px, which is
+     the size a derivation wants; the previous 1.12em was measured against a
+     16.5px sans and so read as almost no change at all. */
+  .mth[data-disp="1"] .katex { font-size: 1.14em; }
+  .mth[data-disp="0"] .katex { font-size: 1em; }
+
+  /* KaTeX ships its own generous display margins and nowrap; we own the
+     rhythm here instead, and the scroll container above owns the overflow. */
+  .mth[data-disp="1"] .katex-display { margin: 0; padding: 0; }
+
+  /* Fractions and integrals are the tallest constructs and legitimately bleed
+     slightly out of the line box. Without this the browser grows the line box
+     around them instead, which is what makes math-heavy prose look loose. */
+  .lesson-body .mth[data-disp="0"],
+  .note-body .mth[data-disp="0"] { line-height: 1; }
+
+  /* An inline formula that would not fit is better broken than silently
+     clipped, and KaTeX never wraps on its own. */
+  .mth[data-disp="0"] { white-space: normal; }
+  .mth[data-disp="0"] .katex { white-space: nowrap; }
+
+  /* The failure state is a first-class visual, not a leftover. It is the only
+     evidence the learner gets that a formula is missing, so it is tinted,
+     dashed, monospaced, and it wraps instead of escaping the column. */
+  .mth-failed {
+    display: inline-block; max-width: 100%;
+    font-family: var(--t-mono); font-size: .84em; font-style: normal;
+    color: var(--warn); background: var(--warn-bg);
+    border: 1px dashed color-mix(in srgb, var(--warn) 45%, transparent);
+    border-radius: var(--r-xs); padding: 1px 7px; margin: 2px 0;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .mth-failed::before { content: '\26A0\00A0'; opacity: .85; }
+  .mth-failed[data-disp="1"] {
+    display: block; text-align: left; margin: var(--sp-4) 0; padding: 10px 13px;
+  }
+
+  /* ═══ THE LESSON READER ═══════════════════════════════════════════════════
+
+     This is the one surface where the world and the brief openly disagree, and
+     the brief wins: a mural has no paragraphs, and this app is read for hours.
+
+     So the lesson does NOT get the line-and-interchange grammar. It gets the
+     world's other half — the reading plate — set in Literata at a real measure
+     with long leading, on the flattest, quietest ground in the app, with the
+     structure carried by a single hairline rule down the leading edge instead of
+     by a card. Ink is reserved for things that MEAN something (a callout, a
+     subject, a wrong answer) so that when ink appears you look.
+
+     Two callout voices, and they are now subject-meaning inks rather than two
+     arbitrary accents: `--go` for "why this matters now", `--ink-chem` for
+     "how this connects". Both are a flat 3px leading rule on a wash — no
+     gradient that fades out, no glow. */
+  /* ═══ TEACH DECK & COMPANION HUD ══════════════════════════════════════════ */
+  .teach-deck {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 26px;
+    align-items: start;
+    margin-top: 16px;
+  }
+  .teach-stage { min-width: 0; }
+  .teach-stage .lesson-card { margin-inline: 0; max-width: none; }
+  .teach-hud {
+    position: sticky; top: 76px;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .teach-hud-card {
+    padding: 20px 22px;
+    background: var(--panel); border: 1px solid var(--keyline);
+    border-radius: var(--r-md);
+    box-shadow: var(--sh-1);
+  }
+  .hud-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin-bottom: 8px;
+  }
+  .hud-kicker {
+    font-family: var(--t-mono); font-size: 10.5px; font-weight: 700;
+    color: var(--muted); letter-spacing: .12em; text-transform: uppercase;
+  }
+  .hud-step-title {
+    font-family: var(--font-display); font-size: 15px; font-weight: 700;
+    color: var(--text-hi); line-height: 1.35; margin-bottom: 6px;
+  }
+  .hud-prereqs {
+    margin: 10px 0 14px; padding: 10px 12px;
+    background: var(--panel-sunk); border-radius: var(--r-xs);
+    border: 1px solid var(--keyline-lo);
+  }
+  .hud-prereq-item {
+    display: flex; align-items: center; gap: 8px; margin: 4px 0;
+  }
+  .hud-dot {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--ok); flex-shrink: 0;
+  }
+  .teach-outline-panel {
+    border-color: var(--keyline-lo); background: var(--panel-sunk);
+    border-radius: var(--r-xs); margin-top: 12px;
+  }
+  .teach-outline-panel > summary { padding: 12px 14px; font-size: 13.5px; }
+
+  @media (max-width: 1024px) {
+    .teach-deck { grid-template-columns: 1fr; }
+    .teach-hud { position: static; }
+  }
+  html.fx-focus .teach-hud { display: none !important; }
+  html.fx-focus .teach-deck { grid-template-columns: 1fr; }
+
+  .lesson-card {
+    position: relative; max-width: 82ch; margin-inline: auto;
+    background: var(--panel);
+    border: 1px solid var(--keyline); border-radius: var(--r-md);
+    padding: 36px 42px 42px;
+  }
+  .lesson-card > * { position: relative; z-index: 1; }
+  .lesson-card h2 {
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.1rem);
+    margin-bottom: 10px; line-height: 1.1; font-weight: 700;
+    letter-spacing: var(--track-display); text-transform: uppercase;
+    color: var(--text-hi); text-wrap: balance;
+  }
+  .lesson-step { margin: 0 0 22px; }
+  .lesson-step .pill { vertical-align: 1px; }
+
+  .lesson-lead {
+    font-family: var(--font-read);
+    color: var(--text); font-size: 17.5px; line-height: 1.62;
+    margin: 0 0 26px; padding: 4px 0 4px 22px;
+    border-left: 3px solid var(--go);
+  }
+  .lesson-lead p { margin: 0; }
+  .lesson-connect {
+    margin: 26px 0 0; padding: 4px 0 4px 22px;
+    border-left: 3px solid var(--ink-chem);
+    color: var(--muted); font-size: 16px; line-height: 1.66;
+    font-family: var(--font-read);
+  }
+  .lesson-connect p { margin: 0; }
+
+  /* THE THIRD CALLOUT VOICE. `.lesson-lead` is --go ("why this matters now") and
+     `.lesson-connect` is --ink-chem ("how this connects"). The derived-node
+     scaffold asks the remaining question — what was already on the table when
+     this step began — and so takes the third subject ink, --ink-phy. Three
+     distinguishable voices, so a derived step reads
+     premises → consequence → where it connects, instead of three identical
+     bars carrying three different meanings.
+
+     Token-only, so the light theme stays a pure token swap (§3.3): --ink-phy and
+     --ink-phy-t are declared in BOTH the dark and the light :root blocks. No new
+     token, no colour literal anywhere in this rule. */
+  .lesson-build {
+    margin: 0 0 26px; padding: 4px 0 4px 22px;
+    border-left: 3px solid var(--ink-phy);
+  }
+  .lesson-build .lesson-build-head {
+    display: flex; align-items: center; gap: 10px;
+    margin: 0 0 12px; font-size: var(--t-xs); font-weight: 700;
+    color: var(--ink-phy-t); text-transform: uppercase; letter-spacing: .12em;
+  }
+  .lesson-build ul { list-style: none; margin: 0; padding: 0; }
+  .lesson-build li { margin: 0 0 14px; padding: 0; }
+  .lesson-build li:last-child { margin-bottom: 0; }
+  .lesson-build .row { gap: 7px; }
+  .lesson-build .grow {
+    font-family: var(--font-read); font-size: 16px; line-height: 1.5;
+    color: var(--text-hi);
+  }
+  .lesson-build .lesson-build-step {
+    font-family: var(--t-mono); font-size: 12px; flex: 0 0 auto;
+    font-variant-numeric: tabular-nums; color: var(--muted);
+  }
+  .lesson-build .lesson-build-note {
+    font-family: var(--font-read); font-size: 15.5px; line-height: 1.62;
+    color: var(--muted); margin: 5px 0 0;
+  }
+  .lesson-build .lesson-build-note p { margin: 0; }
+  .lesson-build .lesson-build-bridge {
+    margin: 14px 0 0; font-family: var(--font-read);
+    font-size: 15px; line-height: 1.55; color: var(--text-hi);
+  }
+
+  /* THE READING COLUMN. Literata at 17.5px on 1.72 leading, measured at 68ch.
+     This is the single biggest lever on how the app feels over a long session:
+     a screen-tuned serif at a true measure with real leading, rather than a UI
+     sans at whatever size the panel happened to be. */
+  .lesson-body {
+    font-family: var(--font-read);
+    font-size: 17.5px; line-height: 1.72; max-width: 68ch;
+    color: var(--text); hyphens: auto;
+  }
+  .lesson-body p { margin: 0 0 17px; }
+  /* Ragged right, and no first-line indents. Both are deliberate and both are
+     the opposite of the print convention:
+
+       · Indenting the first line of a paragraph is right when paragraphs are
+         separated by space alone and read continuously on paper. Here the
+         paragraphs are separated by 15px of margin, which is already a strong
+         enough signal, so a 1.15em indent on top of it doubles up and the
+         text starts to look like a ransom note.
+       · `hyphens: auto` needs a hyphenation DICTIONARY, which the browser
+         locates from the document's language. That is why `lang="en"` on <html>
+         is load-bearing rather than decorative: without it this property is a
+         no-op and computes back as `manual`. It now measures as `auto`.
+
+     Orphan/widow control stays: a two-line widow at the top of a column is the
+     one ragging artefact that genuinely costs a reader their place. */
+  .lesson-body p, .note-body p {
+    hyphens: auto;
+    -webkit-hyphens: auto;
+    /* Never break a word shorter than 8 letters, never leave fewer than 4
+       characters on the first line of a break or 3 on the last. Hyphenating
+       "ther-modynamics" is correct; hyphenating "in-tegra-tion" is not. */
+    -webkit-hyphenate-limit-before: 4;
+    -webkit-hyphenate-limit-after: 3;
+    hyphenate-limit-chars: 8 4 3;
+    orphans: 2; widows: 2;
+  }
+  .lesson-body, .note-body { -webkit-hyphenate-limit-lines: 2; }
+  .lesson-body ul, .lesson-body ol { margin: 0 0 16px; padding-left: 26px; }
+  .lesson-body li { margin: 7px 0; padding-left: 3px; }
+  .lesson-body li::marker { color: var(--accent); font-weight: 700; }
+  .lesson-body ol li::marker { color: var(--muted); font-family: var(--t-mono); font-size: .85em; }
+  .lesson-body pre { margin: 0 0 18px; font-size: .88em; }
+  .lesson-body h3.lmh, .lesson-body h4.lmh, .lesson-body h5.lmh {
+    margin: 30px 0 11px; color: var(--text-hi);
+    font-size: 1.12rem; font-weight: 720; letter-spacing: -.018em; line-height: 1.3;
+    text-transform: none; scroll-margin-top: var(--anchor-offset, 104px);
+    display: flex; align-items: baseline; gap: 11px;
+  }
+  /* A small lit rule instead of a bare heading — a section marker, not a rule
+     the reader has to see past. */
+  .lesson-body :is(h3, h4, h5).lmh::before {
+    content: ''; flex: 0 0 auto; width: 16px; height: 2px; border-radius: 2px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+    transform: translateY(-5px);
+  }
+  .lesson-body blockquote {
+    margin: 0 0 18px; padding: 4px 0 4px 18px;
+    border-left: 2px solid var(--rim-hi); color: var(--muted); font-style: italic;
+  }
+
+  .lesson-quiz {
+    margin-top: 30px; padding-top: 26px;
+    border-top: 1px solid var(--rim);
+  }
+  .lesson-quiz h3 { margin-top: 0; color: var(--accent); }
+  .lesson-quiz .btn.primary { min-height: 42px; font-size: 14px; }
+
+  .outline-step {
+    display: flex; align-items: center; gap: 13px; padding: 10px 14px;
+    border-radius: var(--r-sm); border-bottom: 1px solid var(--border);
+    font-size: 14px; transition: background var(--d-1) var(--e-out), transform var(--d-1) var(--e-spring-fluid);
+  }
+  .outline-step:last-child { border-bottom: none; }
+  .outline-step:hover { background: var(--glass-2); transform: translateX(2px); }
+  .outline-step .stepno { color: var(--muted); font-family: var(--t-mono); font-size: 12px; min-width: 30px; font-variant-numeric: tabular-nums; }
+  .outline-step.current {
+    background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 14%, transparent), transparent 72%);
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+  .outline-step.current .grow { color: var(--text-hi); font-weight: 680; }
+
+  /* ═══ PLAN NODES + GRAPHS ════════════════════════════════════════════════ */
+  .node-card {
+    position: relative;
+    padding: 24px 24px 22px 28px; border-radius: var(--r-lg);
+    border: 1px solid var(--rim); background: var(--panel-2);
+    box-shadow: var(--sh-2);
+    transform-style: preserve-3d;
+    perspective: 800px;
+    transform: perspective(800px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+    transition: border-color var(--d-2) var(--e-out), box-shadow var(--d-2) var(--e-out), transform 360ms var(--e-spring-fluid);
+    overflow: hidden;
+  }
+  .node-card::before {
+    content: '';
+    position: absolute;
+    top: 14px; bottom: 14px; left: 0;
+    width: 4px;
+    border-radius: 0 3px 3px 0;
+    background: var(--keyline-hi);
+    transition: background var(--d-2) var(--e-out);
+  }
+  .node-card[data-kind="unconditional"]::before {
+    background: var(--track-phys);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--track-phys) 40%, transparent);
+  }
+  .node-card[data-kind="derived"]::before {
+    background: var(--track-chem);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--track-chem) 40%, transparent);
+  }
+  .node-card::after {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(circle 320px at var(--sheen-x, 50%) var(--sheen-y, 50%), var(--keyline-glow), transparent 70%);
+    pointer-events: none; opacity: 0;
+    transition: opacity var(--d-2) var(--e-out);
+    border-radius: inherit;
+  }
+  .node-card:hover::after { opacity: 1; }
+  .node-card:hover { border-color: var(--rim-hi); box-shadow: var(--sh-3); }
+  .node-card h2 { font-size: 1.15rem; margin-bottom: 4px; }
+  .node-section { margin-top: 18px; padding-top: 18px; border-top: 1px dashed var(--border); }
+  .node-section:first-of-type { border-top: none; padding-top: 0; }
+  .node-section h3 { margin-top: 0; }
+  .node-section > div { font-size: 14.5px; line-height: 1.72; }
+  .node-list { display: flex; flex-direction: column; }
+
+  /* A <details> that IS a panel is a disclosure the learner chooses to open —
+     the Teach lesson outline and the content-verification report both use it —
+     so its summary has to read as a header, not as loose muted text. Most
+     summaries in this app are emitted with no class at all, which is why this
+     is scoped to the parent rather than to a summary class. */
+  details.panel { padding: 0; overflow: hidden; }
+  details.panel > summary {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 17px 22px; color: var(--text); font-size: 15px; font-weight: 680;
+    letter-spacing: -.012em; list-style: none;
+    transition: background var(--d-1) var(--e-out);
+  }
+  details.panel > summary::-webkit-details-marker { display: none; }
+  details.panel > summary:hover { background: var(--glass); }
+  details.panel > summary::after {
+    content: ''; position: absolute; right: 24px; top: 50%;
+    width: 8px; height: 8px; margin-top: -6px;
+    border-right: 1.8px solid var(--muted); border-bottom: 1.8px solid var(--muted);
+    transform: rotate(45deg); transition: transform var(--d-2) var(--e-spring);
+  }
+  details.panel { position: relative; }
+  details.panel[open] > summary::after { transform: rotate(-135deg); }
+  details.panel[open] > summary { border-bottom: 1px solid var(--rim); }
+  details.panel > :not(summary) { margin-inline: 22px; }
+  details.panel > :not(summary):last-child { margin-bottom: 20px; }
+  details.panel > p, details.panel > h3, details.panel > .row { margin-top: 14px; }
+
+  .dependency-graph {
+    position: relative;
+    border-radius: var(--r-md); padding: 22px 20px 18px; margin: 18px 0;
+    background: var(--panel-sunk);
+    background-image: radial-gradient(circle, var(--keyline-lo) 1px, transparent 1px);
+    background-size: 20px 20px;
+    border: 1px solid var(--keyline);
+    box-shadow: inset 0 2px 10px rgba(0, 0, 0, .14);
+    overflow: hidden;
+  }
+  .dependency-graph::before {
+    content: 'ROUTE BLUEPRINT // TOPOLOGICAL DAG';
+    display: block;
+    font-family: var(--font-display);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    color: var(--muted);
+    margin-bottom: 12px;
+    opacity: .78;
+  }
+  .mermaid { overflow: auto; }
+  .mermaid svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+  /* Mermaid is initialised with theme:neutral, which paints on white. Inverting
+     the SVG once is far less fragile than re-theming the library, and it makes
+     the graphs sit in the same world as everything else. */
+  :root:not([data-theme="light"]) .mermaid svg { filter: invert(1) hue-rotate(180deg) saturate(.82) brightness(1.06); }
+  .mermaid .label, .mermaid .nodeLabel, .mermaid text { font-family: inherit !important; }
+
+  /* ═══ NOTES ═══════════════════════════════════════════════════════════════ */
+  .notes-track-tabs {
+    display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 2px;
+  }
+  .notes-tab-btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 6px 14px; border-radius: var(--r-pill);
+    background: var(--glass); border: 1px solid var(--border);
+    font-family: var(--font-display); font-size: 11.5px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: var(--track-label);
+    color: var(--muted); cursor: pointer;
+    transition: color var(--d-2) var(--e-out), border-color var(--d-2) var(--e-out), background var(--d-2) var(--e-out), transform var(--d-2) var(--e-out), box-shadow var(--d-2) var(--e-out);
+  }
+  .notes-tab-btn:hover {
+    color: var(--text-hi); border-color: var(--rim-hi); background: var(--glass-hi);
+    transform: translateY(-1px);
+  }
+  .notes-tab-btn.active {
+    color: var(--text-hi); border-color: var(--accent); background: var(--glass-hi);
+    box-shadow: 0 0 12px var(--glow-teal);
+  }
+  .notes-tab-btn .tab-pip {
+    width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0;
+  }
+  .notes-tab-btn .tab-count {
+    font-family: var(--t-mono); font-size: 10.5px; font-variant-numeric: tabular-nums;
+    color: var(--muted);
+  }
+  .notes-tab-btn.active .tab-count {
+    color: var(--accent);
+  }
+
+  .note-topic { padding: 0; overflow: hidden; }
+  .note-topic > summary {
+    display: flex; align-items: center; gap: 10px;
+    padding: 20px 24px; list-style: none; cursor: pointer;
+    transition: background var(--d-1) var(--e-out);
+  }
+  .note-topic > summary::-webkit-details-marker { display: none; }
+  .note-topic > summary:hover { background: var(--glass); }
+  .note-topic { position: relative; transition: border-color var(--d-2) var(--e-out), box-shadow var(--d-2) var(--e-out); }
+  .note-topic > summary::after {
+    content: ''; position: absolute; right: 24px; top: 50%;
+    width: 8px; height: 8px; margin-top: -5px;
+    border-right: 1.8px solid var(--muted); border-bottom: 1.8px solid var(--muted);
+    transform: rotate(45deg); transition: transform var(--d-2) var(--e-spring-snap);
+  }
+  .note-topic[open] > summary::after { transform: rotate(-135deg); }
+  .note-topic[open] { border-color: var(--rim-hi); box-shadow: var(--sh-2); }
+  /* An accordion summary is a station name on the board, so it takes the display
+     lettering. It was inheriting the platform sans at 17.5px, which made it the
+     only major heading in the app outside the transit alphabet. */
+  .note-topic-title {
+    font-family: var(--font-display);
+    font-weight: 700; font-size: 20px; text-transform: uppercase;
+    letter-spacing: var(--track-display); color: var(--text-hi); }
+  .note-chips { margin-left: 10px; display: inline-flex; gap: 5px; flex-wrap: wrap; }
+  .note-topic-body { padding: 0 24px 24px; }
+  /* The Notes search result line. Reserved height so the page does not jump as
+     the text changes length while the learner types. */
+  .notes-filter-status { min-height: 1.4em; margin: 0 2px 10px; }
+
+  .note-lesson {
+    position: relative;
+    padding: 22px 0 22px 14px; border-top: 1px solid var(--border); max-width: 72ch;
+    transition: transform var(--d-1) var(--e-out);
+  }
+  .note-lesson::before {
+    content: ''; position: absolute; left: 0; top: 22px; bottom: 22px; width: 2.5px;
+    border-radius: 1px; background: var(--keyline-lo);
+    transition: background var(--d-2) var(--e-out);
+  }
+  .note-lesson:hover::before { background: var(--accent); }
+  .note-lesson:first-of-type { border-top: none; padding-top: 8px; }
+  .note-lesson-head {
+    display: flex; gap: 11px; align-items: baseline; margin: 0 0 12px;
+    color: var(--text-hi); font-size: 16.5px; font-weight: 680; letter-spacing: -.015em;
+  }
+  .note-lesson-head .stepno { color: var(--muted); font-family: var(--t-mono); font-size: 12px; min-width: 24px; font-variant-numeric: tabular-nums; }
+  .note-quiz {
+    margin-top: 16px; padding: 13px 16px;
+    border: 1px solid var(--rim); border-radius: var(--r-md);
+    background: var(--glass);
+  }
+  .note-quiz summary { font-size: 12.5px; }
+  .note-ahead {
+    margin-top: 14px; padding: 14px 17px;
+    border: 1px dashed var(--rim-hi); border-radius: var(--r-md);
+  }
+  .note-ahead > summary { font-style: italic; }
+  /* Notes reuse .lesson-body (appendLessonContent in js/lessons.js builds both),
+     so this is the print-scale variant rather than a separate reading column:
+     slightly smaller, because a note holds several lessons at once and the
+     stack has to stay scannable. Same reading face, same measure discipline. */
+  .note-body {
+    font-family: var(--font-read);
+    font-size: 16px; line-height: 1.7; max-width: 68ch; color: var(--text);
+    hyphens: auto;
+  }
+  .note-body p { margin: 0 0 13px; }
+
+  details > summary { cursor: pointer; color: var(--muted); padding: 7px 0; transition: color var(--d-1) var(--e-out); }
+  details > summary:hover { color: var(--text); }
+  details > summary::marker { color: var(--accent); }
+
+  /* Native animated disclosure where the browser supports it. Progressive:
+     the note-topic open/close is the only place this is worth the bytes, and
+     a browser without ::details-content simply snaps as before. */
+  @supports selector(::details-content) {
+    .note-topic { interpolate-size: allow-keywords; }
+    .note-topic::details-content {
+      block-size: 0; overflow: hidden;
+      transition: block-size var(--d-3) var(--e-out), content-visibility var(--d-3) allow-discrete;
+    }
+    .note-topic[open]::details-content { block-size: auto; }
+  }
+
+  /* ═══ MATRIX ══════════════════════════════════════════════════════════════ */
+  table.matrix {
+    border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13px;
+    border: 1px solid var(--rim); border-radius: var(--r-lg); overflow: hidden;
+    background: var(--panel);
+  }
+  table.matrix th, table.matrix td { padding: 9px 12px; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--border); }
+  table.matrix thead th {
+    position: sticky; top: 0; z-index: 1;
+    color: var(--muted); font-weight: 700; font-size: 10px;
+    text-transform: uppercase; letter-spacing: .1em;
+    background: var(--panel-2); white-space: nowrap;
+  }
+  table.matrix tbody tr:last-child td { border-bottom: none; }
+  table.matrix tbody tr { transition: background var(--d-1) var(--e-out); }
+  table.matrix tbody tr:hover { background: var(--glass-2); }
+  table.matrix td.cell {
+    width: 34px; height: 34px; text-align: center;
+    color: #0b0d13; font-weight: 800; font-size: 12.5px; border-radius: 8px;
+  }
+  table.matrix td.muted-cell { color: var(--muted-2); text-align: center; }
+  table.matrix td.grasp-cell { font-variant-numeric: tabular-nums; }
+
+  /* ═══ MAP ═══════════════════════════════════════════════════════════════════
+
+     The one screen where the world is the BRIEF rather than a skin over the old
+     layout: a learner's topics genuinely are a network with interchanges, so it
+     is drawn as one — figures and the syllabus route-lines across the top, the
+     dependency graph, then two indexes that read the same network back as text.
+
+     Nothing in this section re-declares a primitive. The plates are .panel, the
+     column of figures is .line-fig, the three subject bars are .route-lines, the
+     graph is .dependency-graph, the register is ul.list and the small keys are
+     .pill. What is added here is layout and hierarchy only, so this screen
+     cannot drift away from the screens it shares its parts with.
+
+     Three decisions run through all of it:
+
+       · NO INK, BECAUSE NO SUBJECT. Rule 3 of the world reserves the three
+         subject inks for the three subject lines and gives --go to the action
+         colour, and a dependency edge or a shared concept is none of those jobs.
+         So every line drawn in this section is --muted and every boundary is a
+         porcelain keyline. One neutral ink for all of them, which is also why
+         the legend's line samples and the connector stubs in .connect-pair are
+         the same colour: there is exactly one drawn-line ink on this screen.
+         The single exception is the .map-hero identity bar, which is --go for
+         the same reason .home-hero's is — it names the screen, it is not
+         content.
+       · STRUCTURE IS LINE. The index is a ruled register rather than a stack of
+         cards, and a pair is joined by a short stub of drawn route rather than
+         by an arrow inside a filled badge, because nothing in a mural floats.
+       · NOTHING IS HIDDEN. No rule here sets opacity, and no rule here animates:
+         the only motion is a hover re-ink, at the same --d-1/--e-out every other
+         surface uses, which the reduced-motion block already collapses globally. */
+
+  /* ── The hero strip ──
+     The .home-hero plate exactly: one enamel plane in a keyline, the 4px action
+     rule along its top edge, and a flex row with the figures on the leading side
+     (.grow) and the syllabus route-lines in .hero-side on the trailing side. It
+     is a sibling composition rather than a variant, so the two screens' heroes
+     cannot drift — including the stack rule at the bottom of this section, which
+     is the .home-hero one copied instead of a second breakpoint invented. */
+  .map-hero {
+    position: relative; overflow: hidden;
+    display: flex; gap: 40px; align-items: center;
+    padding: 26px 28px;
+    border: 1px solid var(--keyline); border-radius: var(--r-md);
+    background: var(--panel);
+  }
+  .map-hero::before {
+    content: ''; position: absolute; left: -1px; right: -1px; top: -1px; height: 4px;
+    background: var(--go);
+  }
+  .map-hero > * { position: relative; z-index: 1; }
+
+  /* ── The legend under the graph ──
+     One key per edge style the graph draws: a solid line for a prerequisite, a
+     dotted one for a mere relation. The sample is a border rather than an inline
+     SVG so it takes the keyline weight exactly and costs nothing, and the label
+     beside it carries the words — so which edge means what is never carried by
+     the shape alone. */
+  .map-legend {
+    display: flex; flex-wrap: wrap; gap: 9px 20px;
+    margin: 11px 2px 0;
+  }
+  .map-legend-key {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-family: var(--font-display); font-size: var(--t-xs); font-weight: 600;
+    letter-spacing: var(--track-label); text-transform: uppercase;
+    color: var(--muted-2);
+  }
+  /* 16px of drawn route. flex:0 0 auto because a flex item's automatic minimum
+     size would otherwise let a long label stretch the sample. */
+  .map-legend-key::before {
+    content: ''; flex: 0 0 auto; width: 16px; height: 0;
+    border-top: 2px solid var(--muted);
+  }
+  /* The dotted edge. A modifier class, matching .pill.ok / .quiz-opt.wrong rather
+     than inventing a data attribute. Losing it costs nothing: the two keys then
+     differ by their labels, which is the channel that has to carry the meaning
+     anyway. */
+  .map-legend-key.dotted::before { border-top-style: dotted; }
+
+  /* ── The connection index ──
+     `.connect-list` is a ul.list, so the register's frame, its hairline dividers
+     and its row entrance all come from that primitive unchanged. The one thing
+     it asks for is a taller row: a connection row is two lines of chips where a
+     syllabus row is one line of text. */
+  .connect-list > li { padding-block: 14px; }
+  /* Two overrides of the register's row rule, both because a row here can be
+     several lines tall where a syllabus row is always one. It is top-aligned, so
+     a long topic name sits beside its FIRST pair instead of floating next to the
+     middle of the stack; and it packs to the leading edge rather than justifying
+     its pair away to the far side, because the name is the row's key and the
+     pairs are its value. */
+  .connect-row {
+    align-items: flex-start;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+  }
+  /* The key column: a station name in the display lettering, like every other
+     name in the app (.tt, .rl-name, .note-topic-title), given a fixed ch measure
+     so a long chapter title cannot squeeze the pairs out of the row. It
+     truncates rather than wraps because in a register it is a column.
+     `.grow` and `.truncate` both exist for this, but their job is generic and
+     this one needs the measure and the lettering too. */
+  .connect-row > :first-child {
+    flex: 0 1 auto; min-width: 0; max-width: 34ch;
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    font-family: var(--font-display); font-size: 15px; font-weight: 600;
+    letter-spacing: var(--track-display);
+  }
+  /* The linked pair — the one visually distinct unit in the row. flex:1 1 20rem so
+     it fills the row when it is a direct child and lets it drop to its own line
+     on a narrow screen; the pair itself wraps internally for the same reason. */
+  .connect-pair {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 9px;
+    flex: 1 1 20rem; min-width: 0;
+  }
+  /* The stub of route that joins the pair, so the unit reads as connected before
+     a word of it is read. --muted rather than a keyline, because --muted is one
+     of the few tokens the print block re-declares: the print block has no
+     --keyline-hi, so a keyline stub would print as white-on-white and the join
+     would simply be missing from the page. */
+  .connect-pair::before {
+    content: ''; flex: 0 0 auto; width: 16px; height: 0;
+    border-top: 2px solid var(--muted);
+  }
+  /* The pair's two names: the FIRST TWO element children, which is the whole
+     shape of a pair — two names, then the keys. They take the display lettering
+     and are capped and truncated like the row's own key, but their COLOUR is
+     deliberately left to inherit, because a clickable pair must still ink on
+     hover through the existing `a:hover` rule rather than being pinned here.
+     Sizing a name at 22ch is what lets the two of them and a run of keys share
+     one wrapped line without either half winning it. */
+  .connect-pair > :nth-child(-n+2) {
+    flex: 0 1 auto; min-width: 0; max-width: 22ch;
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    font-family: var(--font-display); font-size: 15px; font-weight: 600;
+    letter-spacing: var(--track-display);
+  }
+  /* The interchange glyph, hung off the SECOND name so that it lands exactly
+     between the two and needs no class of its own in the markup. If a future
+     shape ever puts something else second, the glyph is simply absent — and
+     nothing is lost, because the flex gap it replaces is still there. */
+  .connect-pair > :nth-child(2)::before {
+    content: '\21C4';
+    margin-right: 5px;
+    color: var(--muted-2); font-size: 14px;
+  }
+  /* The shared item. These are the numerous small things, so the work is in this
+     order: the pair wraps, so a key that will not fit moves to the next line
+     WHOLE; min-width:0 then lets a single over-long key shrink inside its own
+     line instead of pushing the register wide; and only then is it sized.
+
+     It is .pill underneath — a station label already, in the world's own small
+     type — so this only re-times it to a key and blockifies it, which is the
+     whole reason for the display change: a flex container cannot ellipsise its
+     own text, because the text is not in a box of its own. */
+  .connect-chip {
+    display: inline-block; flex: 0 1 auto; min-width: 0; max-width: 100%;
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    font-size: 11.5px;
+  }
+
+  /* ── The concepts index ──
+     Concepts grouped under one topic heading each. The heading STICKS, because a
+     concepts index is long and the one thing you want while scrolling it is which
+     topic you are under — which is the job table.matrix's thead does on the same
+     screen.
+
+     Two details are load-bearing. The offset is --anchor-offset, the same
+     MEASURED value the Settings jump-nav and the lesson's own sub-headings use,
+     because the app bar is sticky at the top and a heading pinned at top:0 slides
+     underneath it — and a hard-coded pixel value is only right at one zoom level.
+     And the heading carries its container's ground as a background, because a
+     sticky box is opaque by nature: without it the keys scroll visibly straight
+     through the heading. --panel is that ground because every surface this index
+     renders into is a .panel or a ul.list, and both are --panel; if it is ever
+     rendered onto --panel-2, that is the one line to change. */
+  .concept-group + .concept-group { margin-top: var(--sp-5); }
+  .concept-group > :first-child {
+    position: sticky; top: var(--anchor-offset, 104px); z-index: 2;
+    margin-top: 0;
+    padding: 6px 0;
+    background: var(--panel);
+  }
+
+  /* ── Narrow ──
+     The same stack .home-hero gets, with the same numbers, so the two heroes can
+     never disagree about where they break; the register, the pairs and the keys
+     are already fluid, so nothing else needs cancelling. The sticky heading is
+     the one thing that does move — the app bar wraps to two rows below the
+     breakpoint — and it is covered, because --anchor-offset is re-derived from
+     the bar's measured height on every resize. */
+  @media (max-width: 1000px) {
+    .map-hero { flex-direction: column; align-items: flex-start; gap: 26px; padding: 26px; }
+  }
+
+  /* ═══ SYLLABUS BOARD ══════════════════════════════════════════════════════ */
+  details.grow > summary {
+    display: flex; align-items: center; gap: 4px; justify-content: space-between;
+    padding: 12px 16px; margin: 0;
+    border: 1px solid var(--rim); border-radius: var(--r-md);
+    background: var(--panel-2); color: var(--text);
+    font-size: 14px; font-weight: 600;
+    transition: all var(--d-1) var(--e-out);
+  }
+  details.grow > summary:hover { border-color: var(--rim-hi); background: var(--panel-3); transform: translateX(2px); }
+  details.grow[open] > summary { border-color: color-mix(in srgb, var(--accent) 35%, transparent); margin-bottom: 4px; }
+
+  /* ═══ SETTINGS ════════════════════════════════════════════════════════════ */
+  /* Section links in the display alphabet, as square keyline tabs. */
+  .jump-nav { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 2px 20px; }
+  .jump-nav a {
+    padding: 7px 13px; border-radius: var(--r-xs); border: 1px solid var(--keyline);
+    background: transparent; color: var(--muted);
+    font-size: 13px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase;
+    cursor: pointer;
+    transition: color var(--d-1) var(--e-out), border-color var(--d-1) var(--e-out),
+                background var(--d-1) var(--e-out);
+  }
+  .jump-nav a:hover { color: var(--text-hi); border-color: var(--keyline-hi); background: var(--glass); }
+  .set-section + .set-section { margin-top: 20px; }
+  .set-section h3.set-title {
+    display: flex; align-items: center; gap: 9px; margin: 0 0 5px;
+    text-transform: none; letter-spacing: -.015em;
+    font-size: 16px; font-weight: 730; color: var(--text-hi);
+  }
+  .set-section .set-hint { margin: 0 0 18px; }
+  /* scroll-margin, not a magic number. These offsets exist to stop a
+     jumped-to heading from landing UNDER the sticky app bar, and a fixed pixel
+     value is only right at one zoom level: at 200% the bar is roughly twice as
+     tall and the same constant leaves every anchored heading hidden behind it.
+     --anchor-offset is measured from the real bar (see fxUpdateScrollAnchors)
+     and falls back to a sensible constant. */
+  .set-section[id] { scroll-margin-top: var(--anchor-offset, 118px); }
+  .settings-status { padding: 16px 20px; display: flex; flex-direction: column; gap: 7px; }
+  .settings-status .row { gap: 8px; }
+  .settings-test-result:empty { display: none; }
+  .settings-test-result.ok { color: var(--ok); font-weight: 650; }
+  .settings-test-result.bad { color: var(--bad); font-weight: 650; }
+  details.why { margin-top: 9px; }
+  details.why > summary { font-size: 12.5px; color: var(--accent); padding: 3px 0; }
+  details.why .body { color: var(--muted); font-size: 12.5px; line-height: 1.65; padding: 7px 0 2px; }
+  /* A flat bad wash with a 4px bar of the bad ink down the leading edge. The
+     gradient it replaces faded from an 8% wash into the panel, which is a soft
+     warning; a hard edge is a hard warning, which is what a zone that deletes
+     everything should be. */
+  .danger-zone {
+    border-color: color-mix(in srgb, var(--bad) 40%, transparent);
+    background: var(--bad-bg);
+  }
+  .danger-zone::before {
+    background: var(--bad); opacity: 1; width: 4px;
+  }
+  .danger-zone h3.set-title { color: color-mix(in srgb, var(--bad) 70%, var(--text-hi)); }
+  .danger-zone .btn { border-color: color-mix(in srgb, var(--bad) 42%, transparent); }
+  .kv { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 11px; }
+  .kv .k { color: var(--muted); font-size: 12px; min-width: 62px; }
+
+  /* ═══ LOADING ═════════════════════════════════════════════════════════════
+     A self-updating elapsed-time label is js/core.js's loadingLabel(). Here it
+     gets a skeleton sheen so a slow model reads as "working", not "stuck". */
+  /* A skeleton, not a shimmer. The panel keeps its shape — headings, body
+     lines, a wider equation line — so the layout does not jump when the real
+     content arrives, which is the actual complaint a shimmer exists to solve.
+     Deliberately NOT animated: this is the reduced-motion version, and the
+     breathing version below is a media-query opt-out rather than the default.
+     A page that is loading should be calm. */
+  .loading {
+    position: relative; display: block; min-height: 1.7em;
+    color: var(--accent); font-weight: 600;
+    padding: 3px 11px; border-radius: var(--r-sm);
+  }
+  .loading::before {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: var(--glass-2);
+  }
+  .loading::after {
+    content: ''; position: absolute; left: 11px; top: 50%; width: 15ch; height: .85em;
+    margin-top: -.42em; border-radius: 99px; pointer-events: none;
+    background: var(--rim-hi);
+    animation: pulse 1.9s var(--e-io) infinite;
+  }
+  @keyframes pulse { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
+
+  /* The travelling sheen, for people who have told their OS they want motion
+     and are not waiting on a model call. */
+  @media (prefers-reduced-motion: no-preference) {
+    .loading::before {
+      background: linear-gradient(100deg, var(--glass) 20%, rgba(255, 255, 255, .07) 50%, var(--glass) 80%);
+      background-size: 220% 100%;
+      animation: shimmer 1.9s linear infinite;
+    }
+    .loading::after { display: none; }
+  }
+  @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -100% 0; } }
+
+  /* ═══ TOASTS ══════════════════════════════════════════════════════════════ */
+  .toast {
+    position: fixed; right: 24px; bottom: 24px; z-index: 80;
+    background: linear-gradient(180deg, var(--panel-2), var(--panel));
+    border: 1px solid var(--rim-hi); border-radius: var(--r-lg);
+    padding: 14px 20px; max-width: 390px; font-size: 13.5px; line-height: 1.55;
+    box-shadow: var(--sh-4);
+    /* No backdrop-filter: that background is fully opaque, so a blur behind it
+       renders nothing and costs a per-frame backdrop read. */
+    overflow: hidden;
+    animation: toastIn var(--d-2) var(--e-out) both;
+  }
+  .toast::before {
+    content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px;
+    pointer-events: none; background: var(--rim-lit);
+  }
+  .toast::after {
+    content: ''; position: absolute; left: 0; bottom: 0; height: 2px; width: 100%;
+    transform-origin: 0 50%;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    animation: toastTimer 3.5s linear forwards;
+  }
+  .toast.error { border-color: color-mix(in srgb, var(--bad) 45%, transparent); }
+  .toast.error::before { background: var(--rim-lit-bad); }
+  .toast.error::after { background: linear-gradient(90deg, var(--bad), var(--accent-3)); }
+  .toast.ok { border-color: color-mix(in srgb, var(--ok) 42%, transparent); }
+  .toast.ok::before { background: linear-gradient(150deg, rgba(74, 222, 155, .5), rgba(108, 184, 255, .22) 46%, transparent 80%); }
+  .toast.ok::after { background: linear-gradient(90deg, var(--ok), var(--accent)); }
+  @keyframes toastTimer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateY(14px) scale(.975); }
+    to { opacity: 1; transform: none; }
+  }
+
+  /* ═══ OVERLAYS: command palette, shortcut sheet ═══════════════════════════ */
+  .fx-overlay {
+    position: fixed; inset: 0; z-index: 90;
+    display: grid; align-items: start; justify-items: center;
+    padding: 12vh 20px 40px;
+    /* A scrim, not a lens. Blurring the full viewport costs 2Mpx x2 passes per
+       frame, and the palette's own items animate for ~220ms on open — so the
+       blur was most expensive exactly when it was least visible. */
+    background: color-mix(in srgb, var(--bg) 86%, transparent);
+    animation: overlayIn 160ms var(--e-out) both;
+  }
+  @keyframes overlayIn { from { opacity: 0; } to { opacity: 1; } }
+  .cmdk {
+    width: min(620px, 100%);
+    background: linear-gradient(180deg, var(--panel-2), var(--panel));
+    border: 1px solid var(--rim-hi); border-radius: var(--r-xl);
+    box-shadow: var(--sh-4), var(--sh-inset);
+    overflow: hidden;
+    animation: cmdkIn 260ms var(--e-spring) both;
+  }
+  @keyframes cmdkIn { from { opacity: 0; transform: translateY(-14px) scale(.97); } to { opacity: 1; transform: none; } }
+  .cmdk-input {
+    width: 100%; border: 0; border-bottom: 1px solid var(--rim);
+    border-radius: 0; background: transparent; box-shadow: none;
+    padding: 18px 22px; font-size: 15.5px; font-weight: 560;
+  }
+  .cmdk-input:focus { outline: none; box-shadow: none; border-color: var(--accent); }
+  .cmdk-list { max-height: 46vh; overflow-y: auto; padding: 8px; }
+  .cmdk-list.static { max-height: 62vh; }
+  .cmdk-item {
+    display: flex; align-items: center; gap: 12px; width: 100%;
+    padding: 10px 14px; border: 0; border-radius: var(--r-sm);
+    background: transparent; color: var(--text); cursor: pointer; text-align: left;
+    font-size: 14px;
+    animation: itemIn 220ms var(--e-out) both;
+  }
+  .cmdk-item.sel { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--text-hi); }
+  .cmdk-item.sel .cmdk-group { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+  .cmdk-item.static { cursor: default; animation: none; }
+  .cmdk-group {
+    flex: 0 0 auto; min-width: 92px; text-align: center;
+    font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--muted-2); background: var(--glass-2);
+    border: 1px solid var(--rim); border-radius: 6px; padding: 2px 8px;
+  }
+  .cmdk-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cmdk-empty { padding: 26px; text-align: center; color: var(--muted); font-size: 13.5px; }
+  .cmdk-title { padding: 20px 22px 12px; font-size: 17px; font-weight: 730; letter-spacing: -.02em; }
+  .cmdk-foot { padding: 12px 22px; border-top: 1px solid var(--rim); color: var(--muted-2); font-size: 11.5px; font-family: var(--t-mono); }
+
+  .fx-confetti { position: fixed; inset: 0; z-index: 88; pointer-events: none; width: 100%; height: 100%; }
+
+  /* ═══ FOCUS MODE ═══════════════════════════════════════════════════════════
+     A reading surface, which is what this screen mostly is. Everything removed
+     here is chrome; the lesson card, the check quiz and the stepper all stay,
+     because a lesson you cannot navigate out of or quiz yourself on is not a
+     reading mode, it is a trap.
+
+     The ambient field is dimmed rather than hidden — the soft light is the calm
+     part, and re-painting the whole viewport gradient is more expensive than
+     fading it. */
+  .focus-glyph { position: relative; display: block; width: 13px; height: 13px; }
+  .focus-glyph::before,
+  .focus-glyph::after {
+    content: ''; position: absolute; background: currentColor; border-radius: 1px;
+  }
+  .focus-glyph::before { left: 5px; top: 0; width: 3px; height: 13px; }
+  .focus-glyph::after { left: 0; top: 5px; width: 13px; height: 3px; }
+  .icon-btn.on { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 50%, transparent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+  .icon-btn.on .focus-glyph::before,
+  .icon-btn.on .focus-glyph::after { background: var(--accent); }
+
+  @media (min-width: 1001px) {
+    html.fx-focus header.app-bar .nav { opacity: 0; pointer-events: none; transform: scale(.9); }
+    html.fx-focus header.app-bar .nav,
+    html.fx-focus header.app-bar::after { transition: opacity 320ms var(--e-out), transform 320ms var(--e-out); }
+    html.fx-focus .screen-head nav.crumbs,
+    html.fx-focus .screen-head .actions { display: none; }
+    html.fx-focus .screen-head { padding: 9px 18px; }
+    html.fx-focus .screen-head::before { opacity: .5; }
+    html.fx-focus .ambient { opacity: .55; transition: opacity 500ms var(--e-out); }
+    /* The quiz is the part of a lesson you are graded on. It stays, and it
+       gains the room the freed-up width was for. */
+    html.fx-focus .lesson-card { max-width: 74ch; }
+    html.fx-focus .lesson-body { font-size: 17px; max-width: 68ch; }
+  }
+  /* On a narrow screen the app bar and the context header are already the
+     whole top half of the viewport, so focus mode drops them outright rather
+     than fading them into a still-tappable ghost. The brand, the stepper and
+     the back control are kept as a single slim bar. */
+  @media (max-width: 1000px) {
+    html.fx-focus header.app-bar { flex-wrap: nowrap; }
+    html.fx-focus header.app-bar .nav { display: none; }
+    html.fx-focus .screen-head { display: none; }
+    html.fx-focus .ambient { opacity: .55; }
+    html.fx-focus .lesson-card { padding: 20px 18px 22px; }
+  }
+
+  /* ═══ MOTION PREFERENCES ═══════════════════════════════════════════════════
+     One block, one rule: turn every animation and transition into an instant
+     change, and remove the states whose only purpose was to animate. The
+     `.fx-reveal` reset is the important line — without it, a learner with
+     reduced-motion on would see nothing at all. */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: .001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: .001ms !important;
+      scroll-behavior: auto !important;
+    }
+    html { scroll-behavior: auto; }
+    .fx-reveal { opacity: 1 !important; transform: none !important; filter: none !important; }
+    /* Reveal transitions are how the content arrives, so they collapse to an
+       instant state change rather than being hidden — the end state is the
+       same, only the travel is removed. */
+    .fx-in { transition: none !important; }
+    .loading::before, .loading::after,
+    .subject-bar > i::after, .mini-bar > i::after,
+    .fx-ripple, .fx-hint::after { display: none !important; }
+    .brand-dot::after { display: none; }
+    .toast::after { animation: none !important; opacity: .5; }
+    html.fx-focus header.app-bar .nav { transition: none !important; }
+  }
+
+  /* ═══ RESPONSIVE ══════════════════════════════════════════════════════════ */
+  /* The desktop bar needs roughly 780px for brand + five tabs + three tool
+     buttons with nowrap labels. Between the old 860px breakpoint and that width
+     it compressed and overflowed, which is exactly what a 1366px laptop at 175%
+     zoom produces. So the stacking breakpoint is 1000px, not 860 — and the
+     focus-mode rules above key off the same number, so the two cannot drift. */
+  @media (max-width: 1000px) {
+    .container { padding: 0 16px 110px; }
+    header.app-bar { flex-wrap: wrap; border-radius: var(--r-xl); padding: 10px 12px; top: 8px; }
+    header.app-bar .nav { order: 3; width: 100%; overflow-x: auto; scrollbar-width: none; }
+    header.app-bar .nav::-webkit-scrollbar { display: none; }
+    .app-tools { margin-left: auto; }
+    .home-hero { flex-direction: column; align-items: flex-start; gap: 26px; padding: 26px; }
+    .hero-side { min-width: 0; width: 100%; align-items: flex-start; text-align: left; }
+    .ring-wrap { margin: 0 0 8px; }
+    .subject-row, .subject-bar { width: 100%; max-width: 300px; }
+    .topic-card { flex-wrap: wrap; }
+    .topic-meta { align-items: flex-start; }
+    .lesson-card { padding: 24px 20px 26px; border-radius: var(--r-xl); }
+    /* The display-equation breakout is 2rem of negative margin per side. On a
+       narrow column that is more than the padding it sits in, so it would push
+       the page into horizontal scroll — cancel it below the breakpoint. */
+    .mth[data-disp="1"] { margin-inline: 0; }
+    .screen-head { padding: 14px 16px; border-radius: var(--r-lg); }
+    .phases { flex-wrap: wrap; }
+    .phases .step { flex: 1 1 42%; }
+    .phases::before, .phases::after { display: none; }
+    .panel { padding: 20px 18px; }
+    .stat-grid { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+    .toast { right: 12px; left: 12px; bottom: 12px; max-width: none; }
+  }
+  @media (max-width: 560px) {
+    .jump-nav { gap: 6px; }
+    .jump-nav a { padding: 6px 12px; font-size: 12px; }
+    .mini-bar { width: 100%; }
+  }
+
+  /* The Map backfill panel's status line, reserved so the panel does not resize
+     as progress text of different lengths replaces it. */
+  .mapfill-status { min-height: 1.6em; }
+  /* The frontier panel's open items. A plain indented list at small size: it
+     names actual syllabus lines, so it must stay quiet — the count beside it
+     already carries the number. */
+  .frontier-items {
+    list-style: none; margin: 6px 0 0; padding: 0 0 0 16px;
+    border-left: 2px solid var(--keyline-hi);
+  }
+  .frontier-items li {
+    font-size: 12.5px; line-height: 1.45; color: var(--muted);
+    margin: 0 0 3px;
+    transition: color var(--d-1) var(--e-out), transform var(--d-1) var(--e-spring-fluid);
+  }
+  .frontier-items li:hover {
+    color: var(--text-hi);
+    transform: translateX(3px);
+  }
+  /* The leading subject stripe, the same device the topic rows use so the
+     board sorts itself by colour. */
+  .subject-swatch { width: 12px; height: 4px; border-radius: 2px; flex-shrink: 0; }
+
+  /* Syllabus Mission Control & Track Switcher */
+  .syl-cockpit {
+    margin-top: 14px;
+    background: var(--panel);
+  }
+  .syl-track-switcher {
+    display: flex; gap: 8px; flex-wrap: wrap;
+  }
+  .syl-track-tab {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 7px 14px; border-radius: var(--r-pill);
+    background: var(--glass); border: 1px solid var(--border);
+    font-family: var(--font-display); font-size: 11.5px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: var(--track-label);
+    color: var(--muted); cursor: pointer;
+    transition: color var(--d-2) var(--e-out), border-color var(--d-2) var(--e-out), background var(--d-2) var(--e-out), transform var(--d-2) var(--e-out), box-shadow var(--d-2) var(--e-out);
+  }
+  .syl-track-tab:hover {
+    color: var(--text-hi); border-color: var(--rim-hi); background: var(--glass-hi);
+    transform: translateY(-1px);
+  }
+  .syl-track-tab.active {
+    color: var(--text-hi); border-color: var(--accent); background: var(--glass-hi);
+    box-shadow: 0 0 12px var(--glow-teal);
+  }
+  .syl-track-tab .tab-pip {
+    width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0;
+  }
+  .syl-track-tab .tab-telemetry {
+    font-family: var(--t-mono); font-size: 10.5px; font-variant-numeric: tabular-nums;
+    color: var(--muted);
+  }
+  .syl-track-tab.active .tab-telemetry {
+    color: var(--accent);
+  }
+  .syl-search-input {
+    width: 100%;
+  }
+  .syl-subject-panel {
+    margin-top: 14px;
+  }
+
+  /* ═══ POSTER ══════════════════════════════════════════════════════════════
+     One sheet of paper: three subject lines, a station per chapter. It borrows
+     the stepper's transit recipe — a 3px route with porcelain station dots and
+     an interchange ring — but with its OWN class names on purpose. `.step` and
+     `.num` have no standalone rules (only `.phases .step` and `.phases .step
+     .num`), so a bare `class="step"` would render as an unstyled block while
+     design-check still reported it as styled: the same trap that deleted the
+     math layer once. And `.phases` is display:none in print, so the poster
+     could not have been built out of it anyway.
+
+     Token-only throughout, so the light theme stays a pure token swap. */
+  .poster-sheet {
+    background: var(--panel); border: 1px solid var(--keyline);
+    border-radius: var(--r-lg); padding: 28px 30px 24px;
+  }
+  /* On the poster the app is chrome around a drawing, so the chrome goes in BOTH
+     media: a saved PDF should be the sheet rather than a screenshot of a web
+     page, and on screen the bar and the drifting atmosphere have nothing to do
+     with a route map.
+
+     This is a PLAIN rule, not a `@media screen` block nested inside the print
+     one. Nested, it would mean "print AND screen" and match nothing — which is
+     exactly the bug this shape avoided: the app bar was still on the poster in
+     a real browser while the suite read the stylesheet and said the rule was
+     there. */
+  body[data-route="poster"] header.app-bar,
+  body[data-route="poster"] .ambient,
+  body[data-route="poster"] .fx-scroll { display: none; }
+  body[data-route="poster"] .screen-head { margin-bottom: 20px; }
+  .poster-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 4px; }
+  .poster-title {
+    margin: 0; font-family: var(--font-display); font-size: var(--t-h2);
+    text-transform: uppercase; letter-spacing: var(--track-display); color: var(--text-hi);
+  }
+  .poster-sub {
+    font-family: var(--font-display); font-size: var(--t-xs); text-transform: uppercase;
+    letter-spacing: var(--track-label); color: var(--muted);
+  }
+
+  .poster-band { margin-top: 26px; }
+  .poster-band-head { display: flex; align-items: center; gap: 9px; }
+  .poster-ink { width: 18px; height: 4px; border-radius: 2px; flex-shrink: 0; }
+  .poster-subject {
+    font-family: var(--font-display); font-size: 15px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .1em; color: var(--text-hi);
+  }
+  .poster-count {
+    font-family: var(--t-mono); font-size: 12px; font-variant-numeric: tabular-nums;
+    color: var(--muted);
+  }
+  /* The route. The travelled part is a child <i> scaled on the X axis — never a
+     width transition, which relayouts every frame. */
+  .poster-rail {
+    height: 3px; margin: 9px 0 14px; border-radius: 2px;
+    background: var(--keyline-hi); overflow: hidden;
+  }
+  .poster-rail > i {
+    display: block; height: 100%; width: 100%; border-radius: 2px;
+    transform-origin: 0 50%; transform: scaleX(0);
+    transition: transform var(--d-4) var(--e-out);
+  }
+
+  /* Stations, in a wrapping row rather than a flex line: chapters have wildly
+     unequal item counts (2 to 12), and `flex: 1` would space them evenly and
+     imply a progress reading the data does not support. */
+  .poster-stations {
+    list-style: none; margin: 0; padding: 0;
+    /* 260px, not the 230px that was here first. At 230px the chapter title got
+       ~210px and eight of the 88 were ellipsised — and a sheet whose entire job
+       is naming things is the wrong place to lose a name. 260px still gives
+       three columns on a normal window (a poster should read as three bands,
+       not a long single list) while giving every title two lines to fit in.
+       Measured, not guessed: at 300px the grid dropped to two columns and the
+       sheet grew to 1943px tall, which is a worse trade than two-line titles. */
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 2px 20px;
+  }
+  .poster-station {
+    display: grid; grid-template-columns: 15px 22px 1fr auto;
+    align-items: baseline; gap: 7px;
+    padding: 3px 0; border-bottom: 1px solid var(--keyline-lo);
+  }
+  .poster-station.linked { cursor: pointer; }
+  .poster-station.linked:hover { background: var(--glass); }
+  .poster-station.linked:hover .poster-chapter { color: var(--text-hi); }
+  /* The station dot. Sits on the rail's language: a porcelain ring, filled
+     when the chapter is done, half-filled when part of it is. */
+  .poster-dot {
+    width: 11px; height: 11px; border-radius: 50%;
+    border: 2px solid var(--keyline-hi); background: var(--bg);
+  }
+  /* --muted, not --muted-2: the chapter number identifies which station this
+     is, so it is content rather than a whisper, and --muted-2 measures 4.43:1
+     on the white sheet — just under the 4.5:1 body-text floor. --muted clears
+     it at 6.9:1 in light and stays legible on the enamel. */
+  .poster-num {
+    font-family: var(--t-mono); font-size: 11px; font-variant-numeric: tabular-nums;
+    color: var(--muted); text-align: right;
+  }
+  /* Two lines, then ellipsis — a chapter name is the label a learner looks this
+     sheet up by, so it gets room rather than a single clipped line. */
+  .poster-chapter {
+    font-size: 13px; line-height: 1.32; color: var(--text);
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .poster-frac {
+    font-family: var(--t-mono); font-size: 11px; font-variant-numeric: tabular-nums;
+    color: var(--muted);
+  }
+
+  .poster-foot {
+    display: flex; align-items: center; gap: 20px; flex-wrap: wrap;
+    margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--keyline);
+  }
+  .poster-tally { display: flex; align-items: baseline; gap: 10px; }
+  .poster-tally-n {
+    font-family: var(--font-display); font-size: 34px; font-weight: 700;
+    line-height: 1; color: var(--text-hi); font-variant-numeric: tabular-nums;
+  }
+  .poster-tally-l { font-size: 13px; color: var(--muted); }
+  .poster-legend { display: flex; gap: 16px; flex-wrap: wrap; margin-left: auto; }
+  .poster-legend-item {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: 12px; color: var(--muted);
+  }
+
+  /* ═══ PRINT ═══════════════════════════════════════════════════════════════
+     Notes → paper. The dark theme is a rendering accident here, so every token
+     is re-declared for print and all the chrome is dropped. The result is
+     something a person would actually want on paper. */
+  @media print {
+    :root, :root[data-theme="light"], :root[data-theme="dark"] {
+      --bg: #fff; --panel: #fff; --panel-2: #fff; --panel-3: #fff; --panel-sunk: #fff;
+      --text: #111; --text-hi: #000; --muted: #555; --muted-2: #777;
+      --rim: #ddd; --rim-hi: #bbb; --border: #e2e2e2;
+      --ok: #0a6b3f; --bad: #a51d2e; --warn: #7a4f04; --accent: #14488f; --link: #14488f;
+      --sh-1: none; --sh-2: none; --sh-3: none; --sh-4: none; --sh-inset: none; --sh-lift: none;
+      /* These four are the ones that would otherwise arrive on paper still
+         carrying their dark-theme values: --keyline* is a translucent WHITE
+         (invisible on white) and the raw --ink-* measure 2.2:1–3.3:1 on paper.
+         Declaring them here rather than hard-coding a colour into a component
+         rule is what keeps the light theme a pure token swap. */
+      --keyline: #d8dde6; --keyline-hi: #9aa3b2; --keyline-lo: #eceff4;
+      --ink-phy: #1b47cc; --ink-chem: #9a6c00; --ink-math: #10713a;
+    }
+    /* A3 landscape: 88 chapters across three lines does not fit A4 portrait at
+       a legible size. Chrome is dropped by the hide list below. */
+    @page { size: A3 landscape; margin: 10mm; }
+
+    /* The poster is the ONLY thing on the sheet: the app bar, the screen head
+       and every other screen's furniture go, and the poster takes the page.
+       (The on-screen half of this — hiding the app bar while VIEWING the
+       poster — is a plain rule in the poster block above, deliberately outside
+       this @media print: a nested `@media screen` here would mean "print AND
+       screen" and match nothing at all.) */
+    body[data-route="poster"] header.app-bar,
+    body[data-route="poster"] .screen-head,
+    body[data-route="poster"] nav.crumbs,
+    body[data-route="poster"] .fx-scroll { display: none !important; }
+    body[data-route="poster"] .container { max-width: none; padding: 0; }
+    body[data-route="poster"] .poster-sheet {
+      border: 0; padding: 0; background: #fff;
+      /* Chrome drops background fills when printing unless told not to, and
+         the station dots and subject rails ARE background fills. Without this
+         the poster prints as a page of grey rings and empty lines. */
+      print-color-adjust: exact; -webkit-print-color-adjust: exact;
+    }
+    body[data-route="poster"] .poster-rail { background: #d8dde6; }
+    body[data-route="poster"] .poster-dot { background: #fff; }
+    body[data-route="poster"] .poster-station.linked { cursor: default; }
+    body[data-route="poster"] .poster-title,
+    body[data-route="poster"] .poster-subject,
+    body[data-route="poster"] .poster-tally-n { color: #000 !important; }
+    body[data-route="poster"] .poster-chapter { color: #111 !important; }
+    body[data-route="poster"] .poster-sub,
+    body[data-route="poster"] .poster-num,
+    body[data-route="poster"] .poster-count,
+    body[data-route="poster"] .poster-frac,
+    body[data-route="poster"] .poster-tally-l,
+    body[data-route="poster"] .poster-legend-item { color: #555 !important; }
+    body[data-route="poster"] .poster-station { border-bottom-color: #eceff4; }
+    /* -webkit-line-clamp needs the display type to survive to paper, and it
+       does; what must not survive is the clamp TRUNCATING a name on the sheet. */
+    body[data-route="poster"] .poster-chapter { -webkit-line-clamp: 3; }
+    /* One band per page block, so a long subject's stations cannot be split
+       across a page boundary mid-row. */
+    body[data-route="poster"] .poster-band { break-inside: avoid; }
+    body[data-route="poster"] .poster-foot { border-top-color: #d8dde6; }
+    html, body { background: #fff !important; color: #111 !important; }
+    .ambient, .fx-scroll, .fx-confetti, .fx-overlay, .fx-ripple,
+    header.app-bar, .screen-head, nav.crumbs, a.back-btn, .jump-nav,
+    .phases, .btn, .toast, .fx-hint, .app-tools, .loading, .node-card, .mini-bar, .subject-bar {
+      display: none !important;
+    }
+    .container { max-width: none; padding: 0; }
+    .panel, .note-topic {
+      border: 0; box-shadow: none; background: #fff;
+      padding: 0; margin: 0; break-inside: auto;
+    }
+    .note-topic { break-before: page; }
+    .note-topic:first-of-type { break-before: avoid; }
+    .note-topic > summary, .note-lesson, .note-quiz, .note-ahead { break-inside: avoid; }
+    .note-topic > summary { padding: 0 0 6px; }
+    .note-lesson { padding: 10px 0; }
+    .lesson-body, .note-body { color: #111 !important; font-size: 11.5pt; line-height: 1.5; max-width: none; }
+    /* The third callout joins the other two on paper. Without it the scaffold
+       prints a saturated full-bleed cobalt rule on white stock — the one place
+       this design system would stop being one. */
+    .lesson-lead, .lesson-connect, .lesson-build {
+      background: #f6f6f6; color: #222 !important;
+      border-left: 2.5pt solid #888; page-break-inside: avoid;
+    }
+    .lesson-build .grow, .lesson-build .lesson-build-bridge { color: #111 !important; }
+    .lesson-build .lesson-build-head { color: #333 !important; }
+    .lesson-build .lesson-build-step, .lesson-build .lesson-build-note { color: #555 !important; }
+    .pill { border: 1px solid #bbb; color: #444 !important; background: #f4f4f4 !important; }
+    h2, h3, .note-lesson-head, .lesson-body :is(h3,h4,h5).lmh { color: #000 !important; -webkit-text-fill-color: #000; }
+    .home-hero, .stat, .topic-card, .ring-num, .ring, .stat .v {
+      background: #fff !important; color: #111 !important; -webkit-text-fill-color: #111;
+      box-shadow: none !important; border: 0;
+    }
+    a { color: #14488f; }
+    .katex { color: #111; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Atmosphere. Three drifting light blobs, a masked grid and a grain overlay,
+     all pure CSS. aria-hidden because none of it is content, and it is a sibling
+     of #app (not a child) so nothing the router renders can disturb it. -->
+<div class="ambient" aria-hidden="true">
+  <span class="blob b1"></span>
+  <span class="blob b2"></span>
+  <span class="blob b3"></span>
+  <span class="mesh"></span>
+  <span class="nodes"></span>
+  <span class="grain"></span>
+</div>
+
+<div class="container" id="app">
+  <!-- rendered by the app scripts (js/*.js) -->
+</div>
+
+<!-- App logic split across feature files. Classic scripts share one global
+     scope; load order matters (constants first, screens later, boot last).
+     The ?v= on every local script is a cache buster: this app runs from disk
+     with no build step, so without it a browser can serve a stale js/*.js from
+     a previous edit and an old bug keeps reproducing after it is fixed. Bump
+     it (and LEARNER_BUILD in js/core.js, which Settings displays) on every
+     change to any file below. -->
+<script src="js/core.js?v=2026-10-07.1"></script>
+<script src="js/api.js?v=2026-10-07.1"></script>
+<script src="js/prompts.js?v=2026-10-07.1"></script>
+<script src="js/store.js?v=2026-10-07.1"></script>
+<script src="js/pyq-data.js?v=2026-10-07.1"></script>
+<script src="js/home.js?v=2026-10-07.1"></script>
+<script src="js/probe.js?v=2026-10-07.1"></script>
+<script src="js/teach.js?v=2026-10-07.1"></script>
+<script src="js/plan.js?v=2026-10-07.1"></script>
+<script src="js/memory.js?v=2026-10-07.1"></script>
+<script src="js/lessons.js?v=2026-10-07.1"></script>
+<script src="js/notes.js?v=2026-10-07.1"></script>
+<script src="js/driver.js?v=2026-10-07.1"></script>
+<script src="js/poster.js?v=2026-10-07.1"></script>
+<script src="js/pyq.js?v=2026-10-07.1"></script>
+<script src="js/sync.js?v=2026-10-07.1"></script>
+<!-- The delight layer. Purely decorative. It must load BEFORE boot.js, because
+     boot.js is what calls fxInit(), and calls happen in source order: the
+     "typeof fxInit === 'function'" guard in boot.js is there so a missing or
+     broken fx.js costs decoration rather than function — not so the load order
+     can be wrong. It loads after home.js so render(), go(), $ and el exist. -->
+<script src="js/fx.js?v=2026-10-07.1"></script>
+<script src="js/boot.js?v=2026-10-07.1"></script>
+</body>
+</html>

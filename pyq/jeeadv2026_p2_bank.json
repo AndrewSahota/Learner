@@ -1,0 +1,530 @@
+{
+  "paper": "JEE (Advanced) 2026 Paper 2",
+  "source": "_p2_key_text.txt",
+  "count": 47,
+  "questions": [
+    {
+      "qno": 1,
+      "subject": "Mathematics",
+      "type": "single",
+      "stem": "Let \\(\\vec{a}, \\vec{b}\\) be two vectors, and let \\(P, Q\\) and \\(R\\) be the points with position vectors \\(\\vec{a}, \\vec{b}\\) and \\(\\vec{a}+\\vec{b}\\), respectively, with respect to the origin \\(O\\). If \\(|\\vec{a}+\\vec{b}|=\\sqrt{21}\\), \\(|\\vec{a}-\\vec{b}|=3\\), and \\(\\vec{a}\\) and \\((\\vec{a}-\\vec{b})\\) are perpendicular to each other, then the area of the triangle \\(OPR\\) is",
+      "options": {
+        "A": "\\(\\sqrt{3}\\)",
+        "B": "\\(\\frac{\\sqrt{3}}{2}\\)",
+        "C": "\\(\\frac{3\\sqrt{3}}{2}\\)",
+        "D": "\\(\\frac{3}{2}\\)"
+      },
+      "answer": "C",
+      "part": "A"
+    },
+    {
+      "qno": 2,
+      "subject": "Mathematics",
+      "type": "single",
+      "stem": "Let $T$ be the tangent to the parabola $y^2=16x$ at the point $(64,32)$. Let $L$ be the tangent to the same parabola at another point $(x_1,y_1)$ on the parabola. If $L$ and $T$ are perpendicular to each other, then the distance between the point $(x_1,y_1)$ and the focus of the parabola, is",
+      "options": {
+        "A": "\\frac{15}{4}",
+        "B": "4",
+        "C": "\\frac{17}{4}",
+        "D": "5"
+      },
+      "answer": "C",
+      "part": "A"
+    },
+    {
+      "qno": 5,
+      "subject": "Mathematics",
+      "type": "multi",
+      "stem": "Let $\\mathbb{R}$ denote the set of all real numbers. Consider the polynomial function $f:\\mathbb{R}\\to\\mathbb{R}$ defined by $f(x)=\\frac{d^{10}}{dx^{10}}\\left((x^2-1)^{10}\\right)$, for all $x\\in\\mathbb{R}$. Here $\\frac{d^{10}}{dx^{10}}\\left((x^2-1)^{10}\\right)$ is the 10th order derivative of the function $(x^2-1)^{10}$. Then which of the following statements is (are) TRUE?",
+      "options": {
+        "A": "The coefficient of $x^8$ in the polynomial $f(x)$ is $(-10)\\left(\\frac{18!}{8!}\\right)$.",
+        "B": "The value of $f(1)+f(-1)$ is equal to $10!\\,2^{11}$.",
+        "C": "The degree of the polynomial $f(x)$ is 10.",
+        "D": "The constant term of the polynomial $f(x)$ is $-\\left(\\frac{10!}{5!}\\right)$."
+      },
+      "answer": "ABC",
+      "part": "A"
+    },
+    {
+      "qno": 6,
+      "subject": "Mathematics",
+      "type": "multi",
+      "stem": "Let $a,b,c$ be positive integers in arithmetic progression such that the equation $ax^2+bx+c=0$ has only integer solutions. Then which of the following statements is (are) TRUE?",
+      "options": {
+        "A": "$c-b$ is an integer multiple of $a$",
+        "B": "Both the roots of the equation $ax^2+bx+c=0$ are odd integers",
+        "C": "If $c=15$, then $ab=8$",
+        "D": "If $b=8$, then $x=3$ is a root of the equation $ax^2+bx+c=0$"
+      },
+      "answer": "ABC",
+      "part": "A"
+    },
+    {
+      "qno": 7,
+      "subject": "Mathematics",
+      "type": "multi",
+      "stem": "Let $L$ be the straight line joining the points $P(1,2,-1)$ and $Q(2,3,1)$. Let $S$ be the foot of the perpendicular drawn from the point $R(4,-1,5)$ to the line $L$. Another line passing through $R$ intersects $L$ at a point $T$ such that the point $S$ divides the line segment $PT$ internally in the ratio $|PS|:|ST|=1:2$, where $|PS|$ and $|ST|$ are the lengths of the line segments $PS$ and $ST$, respectively. Then which of the following statements is (are) TRUE?",
+      "options": {
+        "A": "The orthocentre of the triangle $PRT$ is $\\left(\\frac{23}{5},-4,\\frac{31}{5}\\right)$",
+        "B": "The orthocentre of the triangle $PRT$ is $(4,3,5)$",
+        "C": "The area of the triangle $PRT$ is $6\\sqrt{5}$",
+        "D": "The area of the triangle $PRT$ is $18\\sqrt{5}$"
+      },
+      "answer": "AD",
+      "part": "A"
+    },
+    {
+      "qno": 8,
+      "subject": "Mathematics",
+      "type": "multi",
+      "stem": "Let $y=f(x)$ be the real valued function defined on the interval $(0,\\infty)$, satisfying $y(1)=0$ and the differential equation $x\\frac{dy}{dx}=y-x^{3}$. Then which of the following statements is (are) TRUE?",
+      "options": {
+        "A": "The function $f$ has a local minimum at $x=\\frac{1}{\\sqrt{3}}$",
+        "B": "The function $f$ has a local maximum at $x=\\frac{1}{\\sqrt{3}}$",
+        "C": "The function $f$ is increasing in the interval $(1,2)$",
+        "D": "If $g(x)=4x^{3}-5x^{2}+\\frac{3}{2}x$ for $x>0$, then the number of elements in the set $\\{x\\in(0,\\infty): f(x)=g(x)\\}$ is 2"
+      },
+      "answer": "BD",
+      "part": "A"
+    },
+    {
+      "qno": 9,
+      "subject": "Mathematics",
+      "type": "multi",
+      "stem": "Let $\\mathbb{R}$ denote the set of all real numbers and let $i=\\sqrt{-1}$. Consider the matrices $S=\\begin{bmatrix} 0 & -1 \\\\ 1 & 0 \\end{bmatrix}$ and $T=\\begin{bmatrix} 1 & 1 \\\\ 0 & 1 \\end{bmatrix}$. Let $a,b,c,d$ be real numbers such that $ST=\\begin{bmatrix} a & b \\\\ c & d \\end{bmatrix}$. Let $H=\\{x+iy : x,y \\in \\mathbb{R} \\text{ and } y>0\\}$. Then which of the following statements is (are) TRUE?",
+      "options": {
+        "A": "$\\frac{b+ia}{d+ic}=i$",
+        "B": "If $\\omega=\\frac{-1+i\\sqrt{3}}{2}$, then $\\frac{a\\omega+b}{c\\omega+d}=\\omega$",
+        "C": "If $m$ is an integer greater than 2 such that $(ST)^2=(ST)^m$, then $m$ is an integer multiple of 8",
+        "D": "If $z\\in H$, then $\\frac{az+b}{cz+d}\\in H$"
+      },
+      "answer": "BD",
+      "part": "A"
+    },
+    {
+      "qno": 10,
+      "subject": "Mathematics",
+      "type": "integer",
+      "stem": "Let $\\mathbb{N}$ denote the set of all positive integers. Consider the sets $A=\\{1,2,3,4,5\\}$ and $B=\\{1,2,3,4,5,6,7\\}$. Let $S$ be the set of all functions $f:A\\to B$ such that $f(2)\\neq 2$ and $f(4)\\neq 4$. Consider the set $T=\\{f\\in S:\\text{there exists a function }g:B\\to\\mathbb{N}\\text{ such that }g(f(x))=2x\\text{ for all }x\\in A\\}$. Then the number of elements in the set $T$ is __________.",
+      "options": null,
+      "answer": "[1860]",
+      "part": "A"
+    },
+    {
+      "qno": 11,
+      "subject": "Mathematics",
+      "type": "integer",
+      "stem": "A bookshelf contains 6 distinct books of Mathematics and 5 distinct books of Physics. From these 11 books, 6 books are chosen at random. Let $X$ be the absolute value of the difference between the number of Mathematics books chosen and the number of Physics books chosen. If $\\alpha$ is the mean of the random variable $X$, then the value of $77\\alpha$ is ___________.",
+      "options": null,
+      "answer": "[99 to 101]",
+      "part": "A"
+    },
+    {
+      "qno": 12,
+      "subject": "Mathematics",
+      "type": "integer",
+      "stem": "Consider a data consisting of 10 observations $x_1, x_2, \\ldots, x_{10}$, whose mean is $5$ and variance is $7$. If the mean and the variance of the first $8$ observations $x_1, x_2, \\ldots, x_8$ are $4$ and $3.5$, respectively, and $x_9 < x_{10}$, then the value of $3x_9 + 2x_{10}$ is ______.",
+      "options": null,
+      "answer": "[44]",
+      "part": "A"
+    },
+    {
+      "qno": 13,
+      "subject": "Mathematics",
+      "type": "integer",
+      "stem": "Consider the ellipse $E$ given by $\\frac{x^2}{18}+\\frac{y^2}{12}=1$. Let $H$ be the hyperbola whose eccentricity is the reciprocal of the eccentricity of $E$ and whose foci are the same as that of $E$. Let $P$ and $Q$ be the points of intersection of $H$ and the parabola $\\sqrt{5}\\,y=x^2$ in the first quadrant. Let $d$ be the distance between $P$ and $Q$. If $a$ and $b$ are integers such that $d^2=a+b\\sqrt{5}$, then the value of $a-b$ is ________.",
+      "options": null,
+      "answer": "[18]",
+      "part": "A"
+    },
+    {
+      "qno": 14,
+      "subject": "Mathematics",
+      "type": "integer",
+      "stem": "For a real number $\\alpha$, let $[\\alpha]$ denote the greatest integer less than or equal to $\\alpha$. For a finite set $S$, let $|S|$ denote the number of elements in the set $S$. Consider the functions $f: (-3,3) \\to (-\\infty,\\infty)$ and $g: (-3,3) \\to (-\\infty,\\infty)$ defined by $f(x) = [x^3]\\log_e(1+\\sin^2(\\pi(x-[x])))$ and $g(x) = x^3 \\sin^2(\\pi \\log_e(1+x-[x]))$. Let $A = \\{x \\in (-3,3) : f \\text{ is discontinuous at } x\\}$ and $B = \\{x \\in (-3,3) : g \\text{ is discontinuous at } x\\}$. Then the value of $|A| + 2|B| - |A\\cap B|$ is ___________.",
+      "options": null,
+      "answer": "[56]",
+      "part": "A"
+    },
+    {
+      "qno": 15,
+      "subject": "Mathematics",
+      "type": "integer",
+      "stem": "The value of $n$ is ___________.",
+      "options": null,
+      "answer": "[11]",
+      "part": "A"
+    },
+    {
+      "qno": 17,
+      "subject": "Mathematics",
+      "type": "integer",
+      "stem": "Consider the given ellipses $\\frac{x^2}{4}+y^2=1$ and $x^2+\\frac{y^2}{4}=1$. Let $P$ be the point in the first quadrant where the given ellipses intersect. If $\\theta$ is the acute angle between the tangents to the given ellipses at the point $P$, then the value of $4\\tan\\theta$ is ___________.",
+      "options": null,
+      "answer": "[7.4 to 7.6]",
+      "part": "A"
+    },
+    {
+      "qno": 18,
+      "subject": "Mathematics",
+      "type": "integer",
+      "stem": "If \\( \\alpha \\) is the area of the common region that lies inside both the given ellipses \\( x^2 + 4y^2 = 1 \\) and \\( 4x^2 + y^2 = 1 \\), then the value of \\( \\cot \\alpha \\) is __________.",
+      "options": null,
+      "answer": "[0.74 to 0.76]",
+      "part": "A"
+    },
+    {
+      "qno": 1,
+      "type": "single",
+      "stem": "A metal wire of cross-sectional area $0.5\\,\\text{mm}^2$ and length $100\\,\\text{m}$ is connected across a battery of e.m.f. $2\\,\\text{V}$ and internal resistance $1\\,\\Omega$. The density, atomic mass and electrical conductivity of the metal are $6.35\\times10^3\\,\\text{kg m}^{-3}$, $63.5\\,\\text{gm/mole}$ and $2\\times10^8\\,\\text{mho m}^{-1}$, respectively. Assuming one conduction electron per atom of the metal, the drift velocity (in $\\text{mm s}^{-1}$) of the electrons in the wire is: [Take Avogadro's number as $6\\times10^{23}$ and charge of the electron as $1.6\\times10^{-19}\\,\\text{C}$.]",
+      "options": {
+        "A": "0.052",
+        "B": "0.104",
+        "C": "0.208",
+        "D": "0.156"
+      },
+      "answer": "C",
+      "part": "B"
+    },
+    {
+      "qno": 2,
+      "type": "single",
+      "stem": "A nuclear reactor starts producing a radioactive nuclide $X$ from $t=0$, at a constant rate of $\\alpha$ per second. Each decay of $X$ produces energy $E_0$, which is utilized to heat a liquid of mass $m$ and specific heat $s$. Assuming no heat loss from the liquid and taking $\\lambda$ as the decay constant of $X$, the rate of increase in the temperature of the liquid is:",
+      "options": {
+        "A": "\\frac{\\alpha E_0}{m s}(1-e^{-\\lambda t})",
+        "B": "\\frac{\\alpha E_0}{m s}(e^{\\lambda t}-1)",
+        "C": "\\frac{\\lambda E_0}{m s}(1-e^{-\\lambda t})",
+        "D": "\\frac{E_0}{m s}(\\alpha-\\lambda e^{-\\lambda t})"
+      },
+      "answer": "A",
+      "part": "B"
+    },
+    {
+      "qno": 3,
+      "type": "single",
+      "stem": "A beam of polychromatic light passes through a thin prism of prism angle $6^\\circ$. The refractive index of the material of the prism varies with wavelength $\\lambda$ as $n(\\lambda)=\\alpha\\lambda+\\frac{\\beta}{\\lambda^2}$, where $\\alpha=3\\,\\mu\\text{m}^{-1}$ and $\\beta=0.096\\,\\mu\\text{m}^2$. If $\\lambda_{\\min}$ is the wavelength at which the angle of minimum deviation $D_m$ is smallest, then the correct value of $D_m$ at $\\lambda_{\\min}$ is:",
+      "options": {
+        "A": "6.4Â°",
+        "B": "4.8Â°",
+        "C": "3.2Â°",
+        "D": "2.4Â°"
+      },
+      "answer": "B",
+      "part": "B"
+    },
+    {
+      "qno": 4,
+      "type": "single",
+      "stem": "A particle of mass $m$, and angular momentum $\\ell$ is moving in a circular orbit of radius $r_0$ under the influence of an attractive force $\\vec{F}(r)=-\\frac{k}{r^2}\\hat{r}$. Keeping its angular momentum unchanged, the particle is displaced radially by a small distance $\\delta r\\ll r_0$, due to which its radial distance varies periodically. The corresponding time period is:",
+      "options": {
+        "A": "\\frac{2\\pi\\ell^3}{m k^2}",
+        "B": "\\frac{2\\pi}{\\sqrt{mk}}",
+        "C": "\\frac{2\\pi\\ell^3}{3m k^2}",
+        "D": "\\frac{2\\pi\\ell^3}{5m k^2}"
+      },
+      "answer": "A",
+      "part": "B"
+    },
+    {
+      "qno": 5,
+      "subject": "Physics",
+      "type": "multi",
+      "stem": "Consider two isosceles prisms 1 and 2 with prism angles $A_1$ and $A_2$ and refractive indices $n_1$ and $n_2$, respectively, as shown in the figure. The faces $a_1b_1$ and $a_2b_2$ are parallel to each other and perpendicular to the mirror $M$. If a ray of light is incident on the face $a_1c_1$ and emerges from the face $a_2c_2$, then the correct statement(s) is/are:",
+      "options": {
+        "A": "If both the prisms are at minimum deviation condition, then $\\frac{n_2}{n_1} = \\frac{\\sin(A_1/2)}{\\sin(A_2/2)}$.",
+        "B": "If prism 2 is at minimum deviation condition, then $\\sin i_1 = n_2 \\sin(A_2/2)$ is always true.",
+        "C": "If both the prisms 1 and 2 are thin and are at minimum deviation condition with angles of deviation $\\delta_{m1}$ and $\\delta_{m2}$, respectively, then $\\theta = \\frac{\\delta_{m1}}{2(n_1-1)} + \\frac{\\delta_{m2}}{2(n_2-1)}$.",
+        "D": "If prism 1 is at minimum deviation condition, then $\\sin i_2 = n_1 \\sin(A_1/2)$ is always true."
+      },
+      "answer": "ACD",
+      "part": "B"
+    },
+    {
+      "qno": 6,
+      "subject": "Physics",
+      "type": "multi",
+      "stem": "In a vacuum chamber, a particle of charge $1\\,\\mu\\mathrm{C}$ and mass $1\\,\\mathrm{mg}$ is projected with a velocity $(\\hat{i}+2\\hat{j})\\,\\mathrm{m\\,s^{-1}}$ from the $XZ$ plane at time $t=0$ in an electric field of $1\\hat{i}\\,\\mathrm{V\\,m^{-1}}$. At $t=0.2\\,\\mathrm{s}$, the electric field is switched off and a magnetic field of $6\\hat{j}\\,\\mathrm{T}$ is switched on. The acceleration due to gravity is $-10\\hat{j}\\,\\mathrm{m\\,s^{-2}}$. Correct option(s) is/are:",
+      "options": {
+        "A": "The vertical distance of the particle from the $XZ$ plane at $t=0.3\\,\\mathrm{s}$ is $15\\,\\mathrm{cm}$.",
+        "B": "The vertical distance of the particle from the $XZ$ plane at $t=0.4\\,\\mathrm{s}$ is $10\\,\\mathrm{cm}$.",
+        "C": "The radius of the trajectory of the particle for $t>0.2\\,\\mathrm{s}$ is $20\\,\\mathrm{cm}$.",
+        "D": "The particle will be in the $XZ$ plane at $t=0.35\\,\\mathrm{s}$."
+      },
+      "answer": "AC",
+      "part": "B"
+    },
+    {
+      "qno": 7,
+      "subject": "Physics",
+      "type": "multi",
+      "stem": "Two charges $Q_1=q$ and $Q_2=mq$ are placed at the points $P_1(a,b)$ and $P_2(ma,mb)$, respectively, in the $XY$ plane, where $a,b \\neq 0$ and $m \\neq 0,1$. If $V_1$ is the potential at a point in the $XY$ plane due to charge $Q_1$ and $V_2$ is the potential at that point due to charge $Q_2$. Correct statement(s) for the points at which $|V_1|=|V_2|$ is/are:",
+      "options": {
+        "A": "For $m=-1$, locus of these points is $ax+by=0$.",
+        "B": "For $m=2$, the locus of these points is a circle of radius $\\frac{2}{3}\\sqrt{a^2+b^2}$ centered at $\\left(\\frac{2}{3}a,\\frac{2}{3}b\\right)$.",
+        "C": "For $m=-2$, the locus of these points is a circle of radius $2\\sqrt{a^2+b^2}$ centered at $(2a,2b)$.",
+        "D": "For $m=-3$, locus of these points is $3bx+3ay=0$."
+      },
+      "answer": "ABC",
+      "part": "B"
+    },
+    {
+      "qno": 8,
+      "subject": "Physics",
+      "type": "multi",
+      "stem": "Consider an electric dipole comprising two charges $+q$ and $-q$ each with mass $m$, separated by a fixed distance $d$ and initially at rest with its dipole moment pointing along $\\hat{i}$. A uniform electric field $E\\hat{j}$ is turned on at time $t=0$ and it is turned off at $t=t_f$, when the dipole moment makes an angle $\\theta_f$ with $\\hat{i}$. Neglecting any sources of energy loss, correct option(s) is/are:",
+      "options": {
+        "A": "The center of mass of the dipole is deflected towards $\\hat{j}$ in the presence of the field.",
+        "B": "If the magnitude of the final angular velocity $\\omega_f = \\sqrt{\\frac{2qE}{md}}$, then $\\theta_f = \\frac{\\pi}{6}$.",
+        "C": "If $\\theta_f = \\pi/3$, then the change in kinetic energy of the dipole is given by $2\\sqrt{3}qEd$.",
+        "D": "For $\\theta_f = \\pi/4$, the dipole rotates around its center of mass with a constant angular velocity after $t>t_f$."
+      },
+      "answer": "BD or D",
+      "part": "B"
+    },
+    {
+      "qno": 9,
+      "subject": "Physics",
+      "type": "multi",
+      "stem": "Ten moles of an ideal monoatomic gas, initially in state $a$ at atmospheric pressure and temperature $T_a = 27^\\circ\\text{C}$, is enclosed in a metal cylinder of volume $V_0$ fitted with a frictionless piston. The gas is suddenly compressed to state $b$ with volume $V_0/3$. Now, keeping the piston stationary, the cylinder is submerged in a water bath of temperature $11^\\circ\\text{C}$ until the gas reaches the temperature of the water bath, which is denoted as state $c$. Finally, while still in the water bath, the piston is brought slowly to its initial position, which is denoted as state $f$. If $R$ is universal gas constant, then the correct option(s) is/are: [Given: $9^{1/3} = 2.08$]",
+      "options": {
+        "A": "The schematic P-V diagram of the processes described above is:",
+        "B": "The change in internal energy in going from state $a$ to $b$ is $4860R$.",
+        "C": "The net change in the internal energy in the whole process is $-240R$.",
+        "D": "The pressure and temperature of the state $b$ are $2.08$ times the atmospheric pressure and $624$ K, respectively."
+      },
+      "answer": "ABC",
+      "part": "B"
+    },
+    {
+      "qno": 10,
+      "subject": "Physics",
+      "type": "integer",
+      "stem": "Two thin wires, Wire-1 of diameter 0.650 mm and Wire-2 of unknown diameter $d$ are given. To obtain the value of $d$, the diameters of the two wires are measured with a screw gauge. The screw gauge has a pitch of 0.5 mm and there are 100 divisions on the circular scale (CS). The smallest division on the linear scale (LS) is 0.5 mm. The table shows the readings of LS and CS for the measurements:\n\nWire-1: LS reading = 0.5 mm, CS reading = 30 divisions;  \nWire-2: LS reading = 1.5 mm, CS reading = 83 divisions.\n\nThe value of $d$ (in μm) is:",
+      "options": null,
+      "answer": "[1915]",
+      "part": "B"
+    },
+    {
+      "qno": 11,
+      "subject": "Physics",
+      "type": "other",
+      "stem": "In a single slit diffraction experiment, a slit of width $(0.016 \\pm 0.002)~\\text{mm}$ is used to measure the wavelength of a monochromatic light source. In the diffraction pattern, the angular distance between the central maximum and first minimum is measured to be $(2^\\circ \\pm 40')$. The value of the fractional error in the measurement of wavelength is: [Given: $\\sin(2^\\circ)=0.035$]",
+      "options": null,
+      "answer": "[0.43 to 0.50]",
+      "part": "B"
+    },
+    {
+      "qno": 12,
+      "type": "integer",
+      "stem": "As shown in the figure, a ray $AB$ of unpolarized light enters from water of refractive index $n_w = 4/3$ into a medium of refractive index $n_p = 4/\\sqrt{3}$ after passing through a glass plate of refractive index $n_g = 1.5$ and a layer of water. At a particular incident angle $i$ the reflected ray $CD$ is polarized in the direction as shown in the figure. The value of $i$ (in degrees) is:",
+      "options": null,
+      "answer": "[60]",
+      "part": "B"
+    },
+    {
+      "qno": 13,
+      "type": "integer",
+      "stem": "As shown in the figure, the resistance of a galvanometer $G$ can be found by the half-deflection method. Here the resistance $R_2$ is adjusted such that when the key $K$ is closed the deflection in the galvanometer becomes half of the value as compared to when $K$ is open. Half-deflection is obtained at $R_2 = 4\\ \\Omega$ and thus the galvanometer resistance is found to be $6\\ \\Omega$. In this half-deflection condition the current (in mA) through the resistor $R_1$ is:",
+      "options": null,
+      "answer": "[690 to 710]",
+      "part": "B"
+    },
+    {
+      "qno": 14,
+      "type": "integer",
+      "stem": "In a new system of units, the units of mass, length, time and current are $5\\ \\mathrm{kg}$, $5\\ \\mathrm{m}$, $5\\ \\mathrm{s}$ and $5\\ \\mathrm{A}$, respectively. If $\\mu_0$ and $\\epsilon_0$ are the permeability and permittivity of free space, respectively, then in this new system of units, the magnitude of one SI unit of $\\sqrt{\\mu_0/\\epsilon_0}$, is:",
+      "options": null,
+      "answer": "[25]",
+      "part": "B"
+    },
+    {
+      "qno": 1,
+      "type": "single",
+      "stem": "At 300 K, the molar conductivities of the aqueous solutions of three salts at two different concentrations are given below:\n\nThe conductivity of a saturated aqueous solution of AgCl is $1.40\\times 10^{-6}\\ \\mathrm{S\\ cm^{-1}}$ at 300 K. If the solubility of AgCl in water at 300 K is $X\\ \\mathrm{mol\\ L^{-1}}$, then $\\log_{10}(X^{-1})$ is\n\n(Assume that AgCl dissolved in water ionizes completely and that the molar conductivity of saturated AgCl solution is equal to its limiting molar conductivity.)",
+      "options": {
+        "A": "$3$",
+        "B": "$4$",
+        "C": "$5$",
+        "D": "$6$"
+      },
+      "answer": "C",
+      "part": "C"
+    },
+    {
+      "qno": 2,
+      "type": "single",
+      "stem": "The correct order of ONO bond angle in the given species is",
+      "options": {
+        "A": "$\\mathrm{NO_2^{+}<NO_2<NO_3^-<NO_2^-}$",
+        "B": "$\\mathrm{NO_2^-<NO_3^-<NO_2<NO_2^+}$",
+        "C": "$\\mathrm{NO_3^-<NO_2^-<NO_2<NO_2^+}$",
+        "D": "$\\mathrm{NO_2^-<NO_3^-<NO_2^+<NO_2}$"
+      },
+      "answer": "B",
+      "part": "C"
+    },
+    {
+      "qno": 3,
+      "type": "single",
+      "stem": "Natural rubber on complete ozonolysis ($\\mathrm{O_3/Zn-H_2O}$) gives compound X as the major product. X gives positive iodoform and Tollenâ€™s tests. X on heating with aqueous NaOH gives Y as the major product. Y is",
+      "options": {
+        "A": "",
+        "B": "",
+        "C": "",
+        "D": ""
+      },
+      "answer": "A",
+      "part": "C"
+    },
+    {
+      "qno": 4,
+      "type": "single",
+      "stem": "A known artificial sweetener X is composed of 4-chloro-4-deoxy-$\\alpha$-D-galactose and 1,6-dichloro-1,6-dideoxy-$\\beta$-D-fructose joined by a glycosidic linkage. Structure of D-galactose is given below:\n\nThe correct structure of X is",
+      "options": {
+        "A": "",
+        "B": "",
+        "C": "",
+        "D": ""
+      },
+      "answer": "A",
+      "part": "C"
+    },
+    {
+      "qno": 5,
+      "type": "multi",
+      "stem": "For a first-order reaction $R \\rightarrow P$ at a given temperature, $k$ is the rate constant. For this reaction, at the given temperature, the concentrations of $R$ and $P$ at a time $t$ are $[R]$ and $[P]$, respectively. The correct graphical representation(s) for this reaction is(are)",
+      "options": {
+        "A": "Graph (A)",
+        "B": "Graph (B)",
+        "C": "Graph (C)",
+        "D": "Graph (D)"
+      },
+      "answer": "CD",
+      "part": "C"
+    },
+    {
+      "qno": 6,
+      "type": "multi",
+      "stem": "Correct statement(s) about the compounds $P, Q$ and $R$ is(are)",
+      "options": {
+        "A": "$P$ has two lone pairs of electrons on the central atom.",
+        "B": "$Q$ has a perfect octahedral geometry.",
+        "C": "$Q$ can act as a fluorinating agent.",
+        "D": "The molecular structure of $R$ is trigonal pyramidal."
+      },
+      "answer": "ACD",
+      "part": "C"
+    },
+    {
+      "qno": 7,
+      "type": "multi",
+      "stem": "The correct statement(s) regarding the periodic properties of elements is(are)",
+      "options": {
+        "A": "Second ionization enthalpy of carbon atom is less than that of boron atom.",
+        "B": "Increasing order of ionic radii: $\\mathrm{Al^{3+} < Mg^{2+} < Na^+}$",
+        "C": "Under identical conditions, in solid state, the density of potassium metal is more than density of sodium metal.",
+        "D": "The $\\mathrm{H-H}$ bond is weaker than $\\mathrm{F-F}$ bond."
+      },
+      "answer": "AB",
+      "part": "C"
+    },
+    {
+      "qno": 8,
+      "type": "multi",
+      "stem": "In the following reaction sequence, $P, Q, S$ and $T$ are the major products. The correct statement(s) about $P, Q, S$ and $T$ is(are)",
+      "options": {
+        "A": "$Q$ on treatment with ethanol generates an aromatic aldehyde.",
+        "B": "$S$ gives positive phthalein dye test.",
+        "C": "$P$ is a dinitro compound.",
+        "D": "$T$ is a coloured compound."
+      },
+      "answer": "BD",
+      "part": "C"
+    },
+    {
+      "qno": 9,
+      "type": "multi",
+      "stem": "Correct statement(s) regarding sugars is(are). Given: Specific rotations of L-(âˆ’)-glucose and L-(+)-fructose are $-52.5^\\circ$ and $+92.5^\\circ$, respectively.",
+      "options": {
+        "A": "On treatment with $\\mathrm{HNO_3}$, gluconic acid is oxidized to saccharic acid, whereas glucose is not oxidized to saccharic acid.",
+        "B": "Fructose gives a positive Fehlingâ€™s test because it isomerises to glucose and another aldohexose in the presence of Fehlingâ€™s reagent.",
+        "C": "Invert sugar is an equimolar mixture of D-glucose and D-fructose formed after hydrolysis of the corresponding disaccharide.",
+        "D": "Specific rotation of invert sugar is $-40^\\circ$."
+      },
+      "answer": "BC",
+      "part": "C"
+    },
+    {
+      "qno": 10,
+      "type": "integer",
+      "stem": "$X^{a+}$ and $Y^{b+}$ are hydrogen-like species. The wavelength of light absorbed during the transition between the states with principal quantum numbers $n=1$ and $n=2$ of $X^{a+}$ is $\\lambda$. The wavelength of light absorbed during the transition between the states with principal quantum numbers $n=2$ and $n=4$ of $Y^{b+}$ is $9\\lambda$. The lowest possible value of $(a+b)$ is ____.",
+      "options": null,
+      "answer": "[3]",
+      "part": "C"
+    },
+    {
+      "qno": 11,
+      "type": "integer",
+      "stem": "At a given temperature, 0.45 g of acetic acid in 50 mL of water is shaken with 1.0 g of charcoal and the pH of the resulting solution is 3.0. Assume, the adsorption of acetic acid from the aqueous solution by charcoal follows Freundlich isotherm, $\\frac{x}{m}=kC^{1/n}$. If the plot of $\\log_{10}(x/m)$ against $\\log_{10}C$ gives a straight line with slope 1, the value of $k$ in L mol$^{-1}$ is ____. Given: The molar mass of acetic acid is 60 g mol$^{-1}$. The acid dissociation constant of acetic acid is $1.0\\times10^{-5}$ at the given temperature. $x$ is the mass (in grams) of acetic acid adsorbed. $m$ is the mass (in grams) of charcoal. $C$ is the equilibrium concentration of acetic acid in the solution after the adsorption is complete. $k$ and $n$ are constants for acetic acidâ€“charcoal system at the given temperature.",
+      "options": null,
+      "answer": "[1.45 to 1.52]",
+      "part": "C"
+    },
+    {
+      "qno": 12,
+      "type": "integer",
+      "stem": "In a solvent S, a compound B is partially dissociated into C and D as given below:\n$B \\rightleftharpoons 2C + 2D$\n\nB, C and D are non-volatile in nature. The molar mass of B is 10 times the molar mass of S. The standard boiling point and the standard enthalpy of vaporization of S are 400 K and $10R\\ \\mathrm{J\\ mol^{-1}}$, respectively (R is the gas constant in $\\mathrm{J\\ K^{-1}\\ mol^{-1}}$). A solution of B in S with an initial concentration of B as 0.25% (mass/mass) has a boiling point of 408 K at 1 bar pressure. In this solution, the mole percent of B that has been dissociated is ____.",
+      "options": null,
+      "answer": "[31.60 to 33.33]",
+      "part": "C"
+    },
+    {
+      "qno": 13,
+      "type": "integer",
+      "stem": "Consider that the coordinating atoms of the ligands in $cis\\text{-}[\\mathrm{Co(NH_3)_4Cl_2}]\\mathrm{Cl}$ and $mer\\text{-}[\\mathrm{Co(NH_3)_3Cl_3}]$ octahedral complexes are at the vertices of an octahedron. The sum of total number of the triangular faces in both the complexes having one N atom and two Cl atoms at their corners is ____.",
+      "options": null,
+      "answer": "[6]",
+      "part": "C"
+    },
+    {
+      "qno": 14,
+      "type": "integer",
+      "stem": "In the following reaction sequence, major products X and Y are acyclic monomers.\n\n500 mol of X completely reacts with 500 mol of Y to give 1 mol of a single biodegradable acyclic copolymer Z as the only product. The amount of Z formed in grams is ____.\n\nGiven:\nAtomic mass (in amu): H : 1, C : 12, N : 14, O : 16, Br : 80",
+      "options": null,
+      "answer": "[85018 to 85138.02]",
+      "part": "C"
+    },
+    {
+      "qno": 15,
+      "type": "integer",
+      "stem": "Two volatile liquids A and B form an ideal solution. Consider a 5 molal solution of B in A inside a closed container having a total vapour pressure of 100 mm Hg at 300 K. The vapour pressure of pure A at 300 K is 105 mm Hg. Assume that A and B behave as ideal gases in the vapour phase.\n\nGiven:\nThe gas constant $R = 0.08\\ \\mathrm{L\\ atm\\ K^{-1}\\ mol^{-1}}$\nMolar mass of A is $50\\ \\mathrm{g\\ mol^{-1}}$\nMolar mass of B is $57\\ \\mathrm{g\\ mol^{-1}}$\nDensity of liquid B at 300 K is $0.5\\ \\mathrm{g/mL}$\n$1\\ \\mathrm{atm} = 760\\ \\mathrm{mm\\ Hg}$\n\nAt 300 K, the ratio of the molar volume of pure B in vapour phase to its molar volume in liquid phase is ____.",
+      "options": null,
+      "answer": "[1991 to 2053]",
+      "part": "C"
+    },
+    {
+      "qno": 16,
+      "type": "integer",
+      "stem": "Two volatile liquids A and B form an ideal solution. Consider a 5 molal solution of B in A inside a closed container having a total vapour pressure of 100 mm Hg at 300 K. The vapour pressure of pure A at 300 K is 105 mm Hg. Assume that A and B behave as ideal gases in the vapour phase.\n\nGiven:\nThe gas constant $R = 0.08\\ \\mathrm{L\\ atm\\ K^{-1}\\ mol^{-1}}$\nMolar mass of A is $50\\ \\mathrm{g\\ mol^{-1}}$\nMolar mass of B is $57\\ \\mathrm{g\\ mol^{-1}}$\nDensity of liquid B at 300 K is $0.5\\ \\mathrm{g/mL}$\n$1\\ \\mathrm{atm} = 760\\ \\mathrm{mm\\ Hg}$\n\nThe mole fraction of B in vapour phase which is in equilibrium with this solution is ____.",
+      "options": null,
+      "answer": "[0.16]",
+      "part": "C"
+    },
+    {
+      "qno": 17,
+      "type": "other",
+      "stem": "Consider the following reaction sequence in which J, K, L and M are the major products. Given: Atomic mass (in amu): H : 1, C : 12, N : 14, O : 16, S : 32, Br : 80, Ba : 137. The volume of $1$ M aqueous $H_2SO_4$ required to completely neutralize the ammonia evolved from $5.72$ g of L in Kjeldahlâ€™s method of nitrogen estimation is ____ mL.",
+      "options": null,
+      "answer": "[10]",
+      "part": "C"
+    },
+    {
+      "qno": 18,
+      "type": "other",
+      "stem": "Consider the following reaction sequence in which J, K, L and M are the major products. Given: Atomic mass (in amu): H : 1, C : 12, N : 14, O : 16, S : 32, Br : 80, Ba : 137. In sulphur estimation by Carius method, the amount of $BaSO_4$ formed from $3.79$ g of M is ____ g.",
+      "options": null,
+      "answer": "[2.33]",
+      "part": "C"
+    }
+  ]
+}
